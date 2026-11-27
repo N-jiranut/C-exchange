@@ -4,12 +4,33 @@
 #include "storage.h"
 #include "ui.h"
 
+#ifdef _WIN32
+#include <windows.h>
+static void sleep_ms(int ms) {
+    Sleep(ms);
+}
+static void init_terminal(void) {
+    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (hOut != INVALID_HANDLE_VALUE) {
+        DWORD dwMode = 0;
+        if (GetConsoleMode(hOut, &dwMode)) {
+            dwMode |= 0x0004; /* ENABLE_VIRTUAL_TERMINAL_PROCESSING for ANSI colors */
+            SetConsoleMode(hOut, dwMode);
+        }
+    }
+}
+#else
+#include <time.h>
 static void sleep_ms(int ms) {
     struct timespec req;
     req.tv_sec = ms / 1000;
     req.tv_nsec = (long)(ms % 1000) * 1000000L;
     nanosleep(&req, NULL);
 }
+static void init_terminal(void) {
+    /* POSIX terminals support ANSI escape sequences natively */
+}
+#endif
 
 static void handle_place_limit_order(Engine* engine) {
     printf("\n" ANSI_BOLD ANSI_FG_BCYAN "--- PLACE LIMIT ORDER ---" ANSI_RESET "\n");
@@ -110,6 +131,7 @@ static void handle_storage_menu(Engine* engine) {
 }
 
 int main(void) {
+    init_terminal();
     srand((unsigned int)time(NULL));
 
     Engine engine;

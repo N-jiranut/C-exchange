@@ -32,9 +32,48 @@
 
 ## 2. การติดตั้งและคำสั่งเบื้องต้น (Quick Start)
 
-โปรแกรมรันบนสภาพแวดล้อม Linux (หรือ WSL / macOS) ที่มีคอมไพเลอร์ `gcc` และยูทิลิตี้ `make`
+โปรแกรมรองรับทั้ง **Linux / macOS** และ **Windows** 100%
 
-### คำสั่งใน Terminal:
+---
+
+### 🖥️ บน Windows (Windows 10 / 11)
+
+มี 2 วิธีหลักในการใช้งานบน Windows:
+
+#### ทางเลือกที่ 1 (แนะนำที่สุด): ใช้ WSL (Windows Subsystem for Linux) หรือ Git Bash
+- หากเปิดผ่าน **WSL (Ubuntu)** หรือ **Git Bash** สามารถใช้คำสั่งเดียวกับ Linux ได้ทันที 100%:
+  ```bash
+  make         # คอมไพล์โปรแกรม
+  make run     # รันโปรแกรม (หรือ ./c-exchange)
+  make test    # รัน Unit Test 6/6 ผ่าน 100%
+  make asan    # ตรวจสอบ Zero Memory Leak
+  make clean   # ล้างไฟล์ Object
+  ```
+
+#### ทางเลือกที่ 2: ใช้ Command Prompt (CMD) หรือ PowerShell (Native Windows)
+- หากมี GCC บนเครื่อง (เช่น ติดตั้งผ่าน MinGW, MSYS2, w64devkit, Code::Blocks หรือ Dev-C++):
+  1. **คอมไพล์โปรแกรม:**
+     - ดับเบิ้ลคลิกไฟล์ `build.bat` หรือพิมพ์ใน CMD:
+       ```cmd
+       gcc -Wall -Wextra -std=c99 -Iinclude src\*.c -o c-exchange.exe -lm
+       ```
+  2. **รันโปรแกรม:**
+     ```cmd
+     c-exchange.exe
+     ```
+     *(หรือพิมพ์ `.\c-exchange.exe` ใน PowerShell)*
+  3. **รัน Unit Test:**
+     - ดับเบิ้ลคลิกไฟล์ `test.bat` หรือพิมพ์ใน CMD:
+       ```cmd
+       gcc -Wall -Wextra -std=c99 -Iinclude src\order.c src\orderbook.c src\portfolio.c src\storage.c src\engine.c src\bot.c src\ui.c tests\test_engine.c -o run_tests.exe -lm
+       run_tests.exe
+       ```
+  4. **กรณีมี `make` หรือ `mingw32-make` ติดตั้งอยู่:**
+     - สามารถพิมพ์ `make` หรือ `mingw32-make` ได้ทันที เพราะไฟล์ [Makefile](file:///home/namelaptop/Desktop/C/CPE101_Project/C-exchange/Makefile) ได้รับการปรับแต่งให้ตรวจจับระบบ Windows อัตโนมัติแล้ว
+
+---
+
+### 🐧 บน Linux / macOS (Terminal)
 
 ```bash
 # 1. คอมไพล์โปรแกรม

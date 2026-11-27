@@ -12,16 +12,31 @@ MAIN_OBJ = src/main.o
 TEST_SRC = tests/test_engine.c
 TEST_OBJ = tests/test_engine.o
 
-TARGET = c-exchange
-TEST_TARGET = run_tests
-ASAN_TARGET = run_tests_asan
+# Cross-platform OS detection (Windows vs Unix/Linux/macOS)
+ifeq ($(OS),Windows_NT)
+    TARGET = c-exchange.exe
+    TEST_TARGET = run_tests.exe
+    ASAN_TARGET = run_tests_asan.exe
+    MKDIR = if not exist data mkdir data
+    RUN_CMD = $(TARGET)
+    RUN_TEST = $(TEST_TARGET)
+    RUN_ASAN = $(ASAN_TARGET)
+else
+    TARGET = c-exchange
+    TEST_TARGET = run_tests
+    ASAN_TARGET = run_tests_asan
+    MKDIR = mkdir -p data
+    RUN_CMD = ./$(TARGET)
+    RUN_TEST = ./$(TEST_TARGET)
+    RUN_ASAN = ./$(ASAN_TARGET)
+endif
 
 .PHONY: all clean test valgrind asan run debug
 
 all: $(TARGET)
 
 $(TARGET): $(OBJ) $(MAIN_OBJ)
-	@mkdir -p data
+	@$(MKDIR)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 	@echo "Build complete: $(TARGET)"
 
@@ -29,17 +44,17 @@ $(TARGET): $(OBJ) $(MAIN_OBJ)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 test: $(TEST_TARGET)
-	@mkdir -p data
-	./$(TEST_TARGET)
+	@$(MKDIR)
+	$(RUN_TEST)
 
 $(TEST_TARGET): $(OBJ) $(TEST_OBJ)
-	@mkdir -p data
+	@$(MKDIR)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 asan:
-	@mkdir -p data
+	@$(MKDIR)
 	$(CC) $(ASAN_FLAGS) $(SRC) $(TEST_SRC) -o $(ASAN_TARGET) $(LDFLAGS)
-	./$(ASAN_TARGET)
+	$(RUN_ASAN)
 	@rm -f $(ASAN_TARGET)
 	@echo "AddressSanitizer: Zero memory leaks and no undefined behavior detected!"
 
@@ -48,10 +63,14 @@ debug: clean all
 
 valgrind: $(TEST_TARGET)
 	@which valgrind > /dev/null 2>&1 || (echo "Valgrind not found. Running AddressSanitizer (ASan) instead:" && $(MAKE) asan && exit 0)
-	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --error-exitcode=1 ./$(TEST_TARGET)
+	valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --error-exitcode=1 $(RUN_TEST)
 
 run: $(TARGET)
-	./$(TARGET)
+	$(RUN_CMD)
 
 clean:
+ifeq ($(OS),Windows_NT)
+	-del /Q /F src\*.o tests\*.o $(TARGET) $(TEST_TARGET) $(ASAN_TARGET) data\test_user.dat 2>NUL
+else
 	rm -f src/*.o tests/*.o $(TARGET) $(TEST_TARGET) $(ASAN_TARGET) data/test_user.dat
+endif
