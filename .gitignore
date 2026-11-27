@@ -1,0 +1,20 @@
+# Compiled Object files
+*.o
+*.obj
+
+# Binaries and executables
+c-exchange
+c-exchange.exe
+run_tests
+run_tests.exe
+run_tests_asan
+run_tests_asan.exe
+
+# Temporary test data
+data/test_user.dat
+
+# IDE / Editor artifacts
+.vscode/
+.idea/
+*.swp
+*.DS_Store

@@ -72,3 +72,9 @@
 [2026-11-27 12:16:18] Trade #00001 | MakerOrder:00001 | TakerOrder:00002 | BUY  | Price: $50000.00 | Qty: 0.1000 | Buyer:1 | Seller:999
 [2026-11-27 12:16:18] Trade #00001 | MakerOrder:00001 | TakerOrder:00003 | BUY  | Price: $50000.00 | Qty: 0.0500 | Buyer:1 | Seller:999
 [2026-11-27 12:16:18] Trade #00002 | MakerOrder:00002 | TakerOrder:00003 | BUY  | Price: $51000.00 | Qty: 0.0300 | Buyer:1 | Seller:999
+[2026-11-27 15:17:52] Trade #00001 | MakerOrder:00001 | TakerOrder:00002 | BUY  | Price: $50000.00 | Qty: 0.1000 | Buyer:1 | Seller:999
+[2026-11-27 15:17:52] Trade #00001 | MakerOrder:00001 | TakerOrder:00003 | BUY  | Price: $50000.00 | Qty: 0.0500 | Buyer:1 | Seller:999
+[2026-11-27 15:17:52] Trade #00002 | MakerOrder:00002 | TakerOrder:00003 | BUY  | Price: $51000.00 | Qty: 0.0300 | Buyer:1 | Seller:999
+[2026-11-27 15:22:28] Trade #00001 | MakerOrder:00001 | TakerOrder:00002 | BUY  | Price: $50000.00 | Qty: 0.1000 | Buyer:1 | Seller:999
+[2026-11-27 15:22:28] Trade #00001 | MakerOrder:00001 | TakerOrder:00003 | BUY  | Price: $50000.00 | Qty: 0.0500 | Buyer:1 | Seller:999
+[2026-11-27 15:22:28] Trade #00002 | MakerOrder:00002 | TakerOrder:00003 | BUY  | Price: $51000.00 | Qty: 0.0300 | Buyer:1 | Seller:999
