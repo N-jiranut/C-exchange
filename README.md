@@ -62,10 +62,13 @@
 
 ```text
 CPE101_Project/
-├── Makefile                # คำสั่งสำหรับคอมไพล์โปรเจกต์อัตโนมัติ
+├── Makefile                # คำสั่งสำหรับคอมไพล์โปรเจกต์อัตโนมัติ (Cross-platform)
 ├── README.md               # เอกสารรายละเอียดโปรเจกต์ (ไฟล์นี้)
 ├── USER_GUIDE.md           # คู่มือการใช้งานระบบและการนำเสนอโปรเจกต์อย่างละเอียด
 ├── PROPOSAL.md             # ข้อเสนอโครงการวิชา CPE101
+├── build.bat               # สคริปต์คอมไพล์บน Windows คลิกเดียว
+├── test.bat                # สคริปต์รัน Unit Test บน Windows
+├── include/                # Header Files (.h) - ประกาศ Structs & Prototype ฟังก์ชัน
 │   ├── common.h            # ค่าคงที่ Enum และ Configuration รวม
 │   ├── order.h             # โครงสร้างคำสั่ง Order (BUY/SELL, LIMIT/MARKET)
 │   ├── orderbook.h         # โครงสร้าง Linked List สำหรับสมุดคำสั่งซื้อขาย
@@ -73,7 +76,8 @@ CPE101_Project/
 │   ├── portfolio.h         # จัดการกระเป๋าเงินและพอร์ตโฟลิโอผู้ใช้
 │   ├── bot.h               # บอทจำลองสภาพคล่อง (Market-Maker Bots)
 │   ├── storage.h           # จัดการ File I/O (บันทึก/อ่านไฟล์ Log และ State)
-│   └── ui.h                # ฟังก์ชันวาด Terminal TUI และ ANSI Colors
+│   ├── ui.h                # ฟังก์ชันวาด Terminal TUI และ ANSI Colors
+│   └── tutorial.h          # ระบบคอร์สจำลองการเทรด Interactive Trading Academy
 ├── src/                    # Source Files (.c) - ตรรกะการทำงานจริง
 │   ├── main.c              # จุดเริ่มต้นโปรแกรมและ Main Loop
 │   ├── order.c             # การสร้างและทำลาย Memory ของ Order
@@ -82,10 +86,13 @@ CPE101_Project/
 │   ├── portfolio.c         # ฟังก์ชันหักเงิน/เพิ่มเหรียญ/คำนวณกำไร
 │   ├── bot.c               # ตรรกะ Random Walk ของบอท
 │   ├── storage.c           # ฟังก์ชัน File I/O
-│   └── ui.c                # ฟังก์ชัน printf จัดรูปแบบ Dashboard
+│   ├── ui.c                # ฟังก์ชัน printf จัดรูปแบบ Dashboard
+│   └── tutorial.c          # ตรรกะบทเรียนสอนเทรดทีละด่าน (5 Missions)
+├── tests/
+│   └── test_engine.c       # ชุดทดสอบ Unit Test อัตโนมัติ (100% Pass)
 └── data/                   # โฟลเดอร์เก็บข้อมูลไฟล์
-    ├── users.dat           # ข้อมูลเงินในกระเป๋าจำลอง
-    └── transactions.log    # ประวัติการซื้อขายที่จับคู่สำเร็จ
+    ├── users.dat           # ข้อมูลเงินในกระเป๋าจำลอง (Binary)
+    └── transactions.log    # ประวัติการซื้อขายที่จับคู่สำเร็จ (Text Log)
 ```
 
 ---

@@ -3,6 +3,7 @@
 #include "bot.h"
 #include "storage.h"
 #include "ui.h"
+#include "tutorial.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -151,7 +152,7 @@ int main(void) {
     while (running) {
         ui_render_dashboard(&engine, scenario);
 
-        int choice = ui_get_int(ANSI_BOLD "Enter command [0 - 8]: " ANSI_RESET, 0, 8);
+        int choice = ui_get_int(ANSI_BOLD "Enter command [0 - 9]: " ANSI_RESET, 0, 9);
 
         switch (choice) {
             case 1:
@@ -179,6 +180,9 @@ int main(void) {
                 break;
             case 8:
                 handle_storage_menu(&engine);
+                break;
+            case 9:
+                tutorial_start();
                 break;
             case 0:
                 running = false;

@@ -4,7 +4,7 @@ DEBUG_FLAGS = -Wall -Wextra -pedantic -std=c99 -Iinclude -D_POSIX_C_SOURCE=20080
 ASAN_FLAGS = -Wall -Wextra -pedantic -std=c99 -Iinclude -D_POSIX_C_SOURCE=200809L -g -fsanitize=address,undefined
 LDFLAGS = -lm
 
-SRC = src/order.c src/orderbook.c src/portfolio.c src/storage.c src/engine.c src/bot.c src/ui.c
+SRC = src/order.c src/orderbook.c src/portfolio.c src/storage.c src/engine.c src/bot.c src/ui.c src/tutorial.c
 OBJ = $(SRC:.c=.o)
 MAIN_SRC = src/main.c
 MAIN_OBJ = src/main.o

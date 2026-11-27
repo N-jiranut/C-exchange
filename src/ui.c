@@ -230,7 +230,8 @@ void ui_render_dashboard(const Engine* engine, MarketScenario scenario) {
 
     /* Control Menu */
     printf(ANSI_BOLD " [1] Limit Order    [2] Market Order   [3] Cancel Order   [4] Step Tick (1x)\n"
-           " [5] Auto-Tick Run  [6] Set Scenario   [7] Learning Guide [8] Save/Load Data   [0] Exit\n" ANSI_RESET);
+           " [5] Auto-Tick Run  [6] Set Scenario   [7] Learning Guide [8] Save/Load Data\n"
+           " [9] " ANSI_FG_BYELLOW "Trading Academy (Beginner Tutorial)" ANSI_RESET ANSI_BOLD "                   [0] Exit\n" ANSI_RESET);
     printf("=====================================================================================================\n");
 }
 

@@ -128,7 +128,8 @@ make clean
 | [STATUS NOTICE] Advanced market simulation by 1 tick.                                               |
 +-----------------------------------------------------------------------------------------------------+
 | [1] Limit Order    [2] Market Order   [3] Cancel Order   [4] Step Tick (1x)                         |
-| [5] Auto-Tick Run  [6] Set Scenario   [7] Learning Guide [8] Save/Load Data   [0] Exit              |
+| [5] Auto-Tick Run  [6] Set Scenario   [7] Learning Guide [8] Save/Load Data                         |
+| [9] Trading Academy (Beginner Tutorial)                   [0] Exit                                  |
 +-----------------------------------------------------------------------------------------------------+
 ```
 
@@ -191,6 +192,16 @@ make clean
 - **2. Reload User Portfolio:** โหลดข้อมูลบัญชีเดิมกลับมาผ่าน `fread()`
 - **3. Reset Portfolio:** รีเซ็ตยอดเงินกลับเป็น $10,000 USD / 0 BTC
 - **4. Clear Transaction Audit Log:** ล้างไฟล์ประวัติ `data/transactions.log`
+
+### `[9] Trading Academy` (โหมดสอนเทรดทีละด่านสำหรับผู้เริ่มต้น)
+- **การทำงาน:** โหมดเรียนรู้แบบมีปฏิสัมพันธ์ (Interactive Guided Course) พาผู้ใช้ปฏิบัติจริง 5 ด่าน:
+  1. *Lesson 1:* เรียนรู้ Bid, Ask, Spread และลองส่ง Market Order ครั้งแรก
+  2. *Lesson 2:* เรียนรู้ Limit Order (Maker), การต่อคิว FIFO และการ Lock เงินทุน
+  3. *Lesson 3:* เรียนรู้เรื่อง Order Book Depth และผลกระทบของ Slippage
+  4. *Lesson 4:* สังเกตราคาดีดตัว และขายทำกำไรปิดรอบ (Realized P&L)
+  5. *Lesson 5:* จำลองสภาวะวิกฤต Panic Dump และเรียนรู้การบริหารความเสี่ยง
+  - เมื่อผ่านครบทุกด่าน จะได้รับ **Graduation Certificate** แสดงกำไรสุทธิและสถิติการเรียนรู้
+  - ทำงานบน Sandbox Engine แยกอิสระ จึงไม่กระทบต่อพอร์ตการเทรดปกติของผู้ใช้
 
 ### `[0] Exit` (บันทึกข้อมูลและออกจากโปรแกรม)
 - บันทึกสถานะพอร์ตโฟลิโอลงดิสก์อัตโนมัติ และเรียกฟังก์ชัน `engine_cleanup()` เพื่อ `free()` หน่วยความจำของทุกโหนดทั้งหมด ไม่ให้เกิด Memory Leak
