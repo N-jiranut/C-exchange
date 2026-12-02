@@ -3,6 +3,7 @@
 #include "bot.h"
 #include "storage.h"
 #include "ui.h"
+#include "chart.h"
 #include "tutorial.h"
 
 #ifdef _WIN32
@@ -38,7 +39,11 @@ static void handle_place_limit_order(Engine* engine) {
     int side_choice = ui_get_int("Select Side [1: BUY, 2: SELL]: ", 1, 2);
     OrderSide side = (side_choice == 1) ? SIDE_BUY : SIDE_SELL;
 
-    double price = ui_get_double("Enter Limit Price (USD): ", 1.0, 1000000.0);
+    ui_show_limit_price_assistant(engine, side);
+
+    double price = ui_get_double("Enter Limit Price (USD/UNIT): ", 1.0, 1000000.0);
+    ui_show_limit_qty_hint(engine, side, price);
+
     double qty = ui_get_double("Enter Quantity (BTC): ", 0.0001, 1000.0);
 
     int order_id = 0;
@@ -49,6 +54,8 @@ static void handle_place_market_order(Engine* engine) {
     printf("\n" ANSI_BOLD ANSI_FG_BCYAN "--- PLACE MARKET ORDER ---" ANSI_RESET "\n");
     int side_choice = ui_get_int("Select Side [1: BUY, 2: SELL]: ", 1, 2);
     OrderSide side = (side_choice == 1) ? SIDE_BUY : SIDE_SELL;
+
+    ui_show_market_order_assistant(engine, side);
 
     double qty = ui_get_double("Enter Quantity (BTC): ", 0.0001, 1000.0);
 
@@ -71,29 +78,35 @@ static void handle_auto_tick(Engine* engine, MarketScenario scenario) {
 
     for (int i = 1; i <= ticks; i++) {
         bot_tick(engine, scenario);
-        char buf[128];
-        snprintf(buf, sizeof(buf), "Auto-Tick simulation in progress... (%d/%d ticks)", i, ticks);
-        engine_set_status(engine, buf);
+        if (engine->status_message[0] != '[') {
+            char buf[128];
+            snprintf(buf, sizeof(buf), "Auto-Tick simulation in progress... (%d/%d ticks)", i, ticks);
+            engine_set_status(engine, buf);
+        }
         ui_render_dashboard(engine, scenario);
         sleep_ms(delay_ms);
     }
 
-    char buf[128];
-    snprintf(buf, sizeof(buf), "Completed auto-tick simulation of %d market ticks.", ticks);
-    engine_set_status(engine, buf);
+    if (engine->status_message[0] != '[') {
+        char buf[128];
+        snprintf(buf, sizeof(buf), "Completed auto-tick simulation of %d market ticks.", ticks);
+        engine_set_status(engine, buf);
+    }
 }
 
 static MarketScenario handle_set_scenario(MarketScenario current) {
     printf("\n" ANSI_BOLD ANSI_FG_BCYAN "--- SELECT MARKET SCENARIO ---" ANSI_RESET "\n");
-    printf("  [1] Normal Balanced Market (Random Walk)\n");
-    printf("  [2] Bull Market (Heavy Buyer Pressure & Upward Momentum)\n");
-    printf("  [3] Panic Dump (Heavy Seller Panic & High Slippage)\n");
-    int choice = ui_get_int("Select scenario (1 - 3): ", 1, 3);
+    printf("  [1] " ANSI_FG_BGREEN "Realistic Market" ANSI_RESET " (Long-Term Growth + Natural Waves: Uptrends, Pullbacks & Bounces) [Recommended]\n");
+    printf("  [2] Normal Balanced Market (Pure 50/50 Random Walk, No Trend)\n");
+    printf("  [3] Bull Market (Aggressive Buying & Rapid Rally)\n");
+    printf("  [4] Panic Dump (Heavy Seller Panic & High Slippage)\n");
+    int choice = ui_get_int("Select scenario (1 - 4): ", 1, 4);
 
     switch (choice) {
-        case 1: return SCENARIO_NORMAL;
-        case 2: return SCENARIO_BULL;
-        case 3: return SCENARIO_PANIC_DUMP;
+        case 1: return SCENARIO_REALISTIC;
+        case 2: return SCENARIO_NORMAL;
+        case 3: return SCENARIO_BULL;
+        case 4: return SCENARIO_PANIC_DUMP;
         default: return current;
     }
 }
@@ -104,9 +117,10 @@ static void handle_storage_menu(Engine* engine) {
     printf("  [2] Reload User Portfolio from %s\n", PATH_USER_DATA);
     printf("  [3] Reset Portfolio to Default ($10,000 USD / 0 BTC)\n");
     printf("  [4] Clear Transaction Audit Log (%s)\n", PATH_TRADE_LOG);
+    printf("  [5] Clear Personal Order History (%s)\n", PATH_USER_HISTORY);
     printf("  [0] Back to Dashboard\n");
 
-    int choice = ui_get_int("Enter choice (0 - 4): ", 0, 4);
+    int choice = ui_get_int("Enter choice (0 - 5): ", 0, 5);
     if (choice == 1) {
         if (storage_save_portfolio(&engine->client_portfolio, PATH_USER_DATA)) {
             engine_set_status(engine, "Success: Portfolio saved to disk.");
@@ -128,6 +142,69 @@ static void handle_storage_menu(Engine* engine) {
         } else {
             engine_set_status(engine, "Error: Failed to clear transaction log.");
         }
+    } else if (choice == 5) {
+        engine_clear_client_history(engine);
+        storage_clear_log(PATH_USER_HISTORY);
+        engine_set_status(engine, "Success: Personal order history cleared.");
+    }
+}
+
+static void handle_client_history(Engine* engine) {
+    int filter_mode = 1;
+    bool viewing = true;
+
+    while (viewing) {
+        ui_show_client_history(engine, filter_mode);
+        int action = ui_get_int(ANSI_BOLD "History command [0 - 5]: " ANSI_RESET, 0, 5);
+
+        if (action >= 1 && action <= 4) {
+            filter_mode = action;
+        } else if (action == 5) {
+            int confirm = ui_get_int("Clear all personal order history? [1: YES, 2: CANCEL]: ", 1, 2);
+            if (confirm == 1) {
+                engine_clear_client_history(engine);
+                storage_clear_log(PATH_USER_HISTORY);
+                engine_set_status(engine, "Personal order history cleared.");
+            }
+        } else if (action == 0) {
+            viewing = false;
+        }
+    }
+}
+
+static void handle_price_chart(Engine* engine, MarketScenario* scenario) {
+    ChartMode mode = CHART_MODE_CANDLESTICK;
+    bool viewing = true;
+
+    while (viewing) {
+        chart_render_full(engine, *scenario, mode);
+        int action = ui_get_int(ANSI_BOLD "Chart command [0 - 4]: " ANSI_RESET, 0, 4);
+
+        switch (action) {
+            case 1:
+                mode = (mode == CHART_MODE_CANDLESTICK) ? CHART_MODE_LINE : CHART_MODE_CANDLESTICK;
+                break;
+            case 2:
+                bot_tick(engine, *scenario);
+                break;
+            case 3:
+                for (int i = 0; i < 10; i++) {
+                    bot_tick(engine, *scenario);
+                    chart_render_full(engine, *scenario, mode);
+                    sleep_ms(180);
+                }
+                engine_set_status(engine, "Completed 10-tick animated chart simulation.");
+                break;
+            case 4:
+                *scenario = handle_set_scenario(*scenario);
+                engine_set_status(engine, "Market scenario updated from chart view.");
+                break;
+            case 0:
+                viewing = false;
+                break;
+            default:
+                break;
+        }
     }
 }
 
@@ -138,21 +215,22 @@ int main(void) {
     Engine engine;
     engine_init(&engine);
 
-    /* Attempt to load existing user portfolio from data folder */
+    /* Attempt to load existing user portfolio & personal history from data folder */
     if (storage_load_portfolio(&engine.client_portfolio, PATH_USER_DATA)) {
         engine_set_status(&engine, "Welcome back! Existing portfolio loaded from disk.");
     }
+    engine_load_client_history(&engine, PATH_USER_HISTORY);
 
     /* Seed the initial order book with realistic bot liquidity */
     bot_init_market(&engine, DEFAULT_PRICE, 7);
 
-    MarketScenario scenario = SCENARIO_NORMAL;
+    MarketScenario scenario = SCENARIO_REALISTIC;
     bool running = true;
 
     while (running) {
         ui_render_dashboard(&engine, scenario);
 
-        int choice = ui_get_int(ANSI_BOLD "Enter command [0 - 9]: " ANSI_RESET, 0, 9);
+        int choice = ui_get_int(ANSI_BOLD "Enter command [0 - 11]: " ANSI_RESET, 0, 11);
 
         switch (choice) {
             case 1:
@@ -166,7 +244,6 @@ int main(void) {
                 break;
             case 4:
                 bot_tick(&engine, scenario);
-                engine_set_status(&engine, "Advanced market simulation by 1 tick.");
                 break;
             case 5:
                 handle_auto_tick(&engine, scenario);
@@ -183,6 +260,12 @@ int main(void) {
                 break;
             case 9:
                 tutorial_start();
+                break;
+            case 10:
+                handle_price_chart(&engine, &scenario);
+                break;
+            case 11:
+                handle_client_history(&engine);
                 break;
             case 0:
                 running = false;

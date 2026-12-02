@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C-Exchange — สไลด์นำเสนอโครงงาน CPE101</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #070b14;
+      --bg-slide: #0d1424;
+      --bg-card: #131d33;
+      --bg-card-alt: #17233d;
+      --bg-code: #080d18;
+      --border: #24324d;
+      --border-bright: #33486e;
+
+      --text-main: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+
+      --font-sans: 'IBM Plex Sans Thai', 'Noto Sans Thai', 'Segoe UI', Tahoma, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    /* Enable easy text selection everywhere in slide content */
+    .slide, .slide *, .notes-box, .notes-box * {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+    }
+
+    ::selection {
+      background: rgba(56, 189, 248, 0.35);
+      color: #ffffff;
+    }
+
+    /* ===== Top Control Bar ===== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 20px;
+      background: rgba(7, 11, 20, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--cyan);
+      letter-spacing: 0.4px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-bright);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.18s, border-color 0.18s, transform 0.1s;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: var(--bg-card-alt);
+      border-color: var(--cyan);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+    }
+
+    .btn.btn-green {
+      background: var(--green-soft);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #dcfce7;
+    }
+
+    .btn.btn-green:hover {
+      border-color: var(--green);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ===== Progress Bar ===== */
+    .progress-track {
+      height: 3px;
+      width: 100%;
+      background: #111b30;
+      position: sticky;
+      top: 53px;
+      z-index: 99;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 8.33%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.25s ease;
+    }
+
+    /* ===== Layout Container ===== */
+    .workspace {
+      display: flex;
+      min-height: calc(100vh - 56px);
+    }
+
+    /* ===== Sidebar Outline ===== */
+    .sidebar {
+      width: 270px;
+      flex-shrink: 0;
+      background: #0a101e;
+      border-right: 1px solid var(--border);
+      padding: 14px 12px;
+      overflow-y: auto;
+      max-height: calc(100vh - 56px);
+      position: sticky;
+      top: 56px;
+      user-select: none;
+    }
+
+    .sidebar.hidden {
+      display: none;
+    }
+
+    .sidebar-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      padding: 0 8px 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .toc-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-soft);
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin-bottom: 4px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .toc-item:hover {
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .toc-item.active {
+      background: var(--cyan-soft);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+      min-width: 22px;
+      padding-top: 2px;
+    }
+
+    /* ===== Main Stage ===== */
+    .stage {
+      flex: 1;
+      padding: 24px 28px 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      overflow-x: hidden;
+    }
+
+    .copy-hint {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      padding: 8px 14px;
+      border-radius: 10px;
+    }
+
+    .copy-hint strong {
+      color: var(--cyan);
+    }
+
+    /* ===== Slide Wrapper & Card (16:9 Friendly) ===== */
+    .slide-wrapper {
+      width: 100%;
+      max-width: 1200px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .slide-wrapper.active {
+      display: flex;
+    }
+
+    body.view-all .slide-wrapper {
+      display: flex;
+      margin-bottom: 24px;
+    }
+
+    .slide {
+      width: 100%;
+      min-height: 675px;
+      background:
+        radial-gradient(circle at 92% 8%, rgba(56, 189, 248, 0.11), transparent 36%),
+        radial-gradient(circle at 6% 94%, rgba(34, 197, 94, 0.08), transparent 34%),
+        var(--bg-slide);
+      border: 1px solid var(--border-bright);
+      border-radius: 18px;
+      padding: 36px 44px 30px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+
+    .slide-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+
+    .slide-tag {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-bright);
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .slide-footer {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(36, 50, 77, 0.7);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* ===== Reusable Content Components ===== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .card-green { border-color: rgba(34, 197, 94, 0.45); background: linear-gradient(180deg, rgba(34, 197, 94, 0.08), var(--bg-card)); }
+    .card-red   { border-color: rgba(239, 68, 68, 0.45); background: linear-gradient(180deg, rgba(239, 68, 68, 0.08), var(--bg-card)); }
+    .card-cyan  { border-color: rgba(56, 189, 248, 0.45); background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), var(--bg-card)); }
+    .card-amber { border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(180deg, rgba(245, 158, 11, 0.08), var(--bg-card)); }
+    .card-purple { border-color: rgba(167, 139, 250, 0.45); background: linear-gradient(180deg, rgba(167, 139, 250, 0.08), var(--bg-card)); }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      color: var(--text-soft);
+    }
+
+    .card p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul.clean-list {
+      margin: 6px 0 0;
+      padding-left: 20px;
+      color: var(--text-soft);
+      font-size: 14.5px;
+    }
+
+    ul.clean-list li {
+      margin-bottom: 7px;
+    }
+
+    ul.clean-list li strong {
+      color: #ffffff;
+    }
+
+    .pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      vertical-align: middle;
+    }
+
+    .pill-green { background: var(--green-soft); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .pill-red   { background: var(--red-soft);   color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .pill-cyan  { background: var(--cyan-soft);  color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .pill-amber { background: var(--amber-soft); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .pill-purple { background: var(--purple-soft); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.4); }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--cyan);
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ===== Code & Terminal Blocks ===== */
+    .terminal-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border-bright);
+      border-radius: 12px;
+      overflow: hidden;
+      font-family: var(--font-mono);
+    }
+
+    .terminal-bar {
+      background: #111b30;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .term-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .term-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .terminal-content {
+      padding: 14px 16px;
+      margin: 0;
+      font-size: 12.2px;
+      line-height: 1.48;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .c-green { color: #4ade80; }
+    .c-red { color: #f87171; }
+    .c-cyan { color: #38bdf8; }
+    .c-amber { color: #fbbf24; }
+    .c-purple { color: #c4b5fd; }
+    .c-muted { color: #64748b; }
+
+    /* ===== Tables ===== */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: var(--bg-card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .data-table th, .data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .data-table th {
+      background: #16223b;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .data-table td.highlight-col, .data-table th.highlight-col {
+      background: rgba(34, 197, 94, 0.08);
+      border-left: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    /* ===== Architecture / Pointer Diagrams (100% Copyable Text!) ===== */
+    .flow-diagram {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .flow-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .flow-node {
+      background: var(--bg-card);
+      border: 1px solid var(--border-bright);
+      border-radius: 10px;
+      padding: 10px 16px;
+      text-align: center;
+      min-width: 190px;
+    }
+
+    .flow-node strong {
+      display: block;
+      font-size: 14px;
+      color: #ffffff;
+    }
+
+    .flow-node small {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .flow-arrow {
+      font-family: var(--font-mono);
+      color: var(--cyan);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .ptr-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .ptr-level {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1.5px solid var(--cyan);
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-width: 165px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .ptr-order {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1.5px solid var(--green);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .ptr-order.ask {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: var(--red);
+    }
+
+    .ptr-link {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--amber);
+      font-size: 14px;
+    }
+
+    /* ===== Disclaimer / Callout ===== */
+    .callout {
+      padding: 11px 15px;
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--text-soft);
+      border-left: 4px solid var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .callout-amber {
+      border-left-color: var(--amber);
+      background: rgba(245, 158, 11, 0.09);
+    }
+
+    .callout-green {
+      border-left-color: var(--green);
+      background: rgba(34, 197, 94, 0.09);
+    }
+
+    /* ===== Title Slide Special ===== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 28px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .hero-title {
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.12;
+      margin: 10px 0 12px;
+      background: linear-gradient(120deg, #ffffff 30%, #7dd3fc 75%, #86efac 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      font-size: 18px;
+      color: var(--text-soft);
+      margin: 0 0 18px;
+    }
+
+    .meta-box {
+      background: rgba(19, 29, 51, 0.85);
+      border: 1px solid var(--border-bright);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 14px;
+      color: var(--text-soft);
+    }
+
+    .meta-box div {
+      margin-bottom: 5px;
+    }
+
+    .meta-box div:last-child {
+      margin-bottom: 0;
+    }
+
+    .editable-placeholder {
+      color: #fcd34d;
+      border-bottom: 1px dashed rgba(251, 191, 36, 0.6);
+      padding: 0 2px;
+    }
+
+    /* ===== Presenter Notes Drawer ===== */
+    .notes-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--purple);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 14px;
+      color: var(--text-soft);
+      display: none;
+    }
+
+    body.show-notes .notes-box {
+      display: block;
+    }
+
+    .notes-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--purple);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    /* ===== Bottom Nav Bar (Single Slide Mode) ===== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(13, 20, 36, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-bright);
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    body.view-all .bottom-nav {
+      display: none;
+    }
+
+    .nav-dots {
+      display: flex;
+      gap: 6px;
+      padding: 0 6px;
+    }
+
+    .nav-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: none;
+      background: #334155;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .nav-dot.active {
+      background: var(--cyan);
+      transform: scale(1.3);
+    }
+
+    /* ===== Toast Notification ===== */
+    .toast {
+      position: fixed;
+      top: 70px;
+      right: 22px;
+      z-index: 200;
+      background: #0f291e;
+      border: 1px solid var(--green);
+      color: #dcfce7;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 1024px) {
+      .sidebar { display: none; }
+      .hero-grid, .grid-2, .grid-3, .grid-4, .stat-row {
+        grid-template-columns: 1fr;
+      }
+      .slide {
+        padding: 24px 22px;
+        min-height: auto;
+      }
+      .hero-title { font-size: 34px; }
+      .slide-title { font-size: 22px; }
+    }
+
+    /* ===== Print / Export PDF (1 Slide per Page) ===== */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #0d1424 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .topbar, .progress-track, .sidebar, .bottom-nav, .copy-hint, .notes-box, .toast {
+        display: none !important;
+      }
+      .stage {
+        padding: 0 !important;
+        gap: 0 !important;
+      }
+      .slide-wrapper {
+        display: block !important;
+        max-width: 100% !important;
+        page-break-after: always;
+        break-after: page;
+        margin: 0 !important;
+      }
+      .slide-wrapper:last-child {
+        page-break-after: auto;
+      }
+      .slide {
+        box-shadow: none !important;
+        border-radius: 10px !important;
+        min-height: 185mm !important;
+      }
+    }
+  </style>
+</head>
+<body class="show-notes">
+  <!-- ===== Top Toolbar ===== -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="btn" id="btnSidebar" title="เปิด/ปิดสารบัญ">☰ สารบัญ</button>
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <span>C-EXCHANGE // CPE101 SLIDES</span>
+      </div>
+      <span class="slide-counter" id="slideCounter">1 / 12</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn" id="btnViewAll" title="สลับระหว่างดูทีละหน้ากับดูทั้งหมด">📜 ดูทุกสไลด์</button>
+      <button class="btn active" id="btnNotes" title="แสดง/ซ่อนบทพูดแนะนำ">🎤 บทพูดแนะนำ</button>
+      <button class="btn btn-green" id="btnCopySlide" title="คัดลอกข้อความในสไลด์ปัจจุบัน">📋 ก๊อปสไลด์นี้</button>
+      <button class="btn" id="btnCopyAll" title="คัดลอกข้อความทั้งหมด 12 สไลด์">📦 ก๊อปทั้งหมด</button>
+      <button class="btn" id="btnPrint" title="พิมพ์หรือบันทึกเป็น PDF">🖨️ PDF</button>
+    </div>
+  </header>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div class="workspace">
+    <!-- ===== Sidebar Table of Contents ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-title">โครงสร้างสไลด์ (12 หน้า)</div>
+      <div id="tocList"></div>
+    </aside>
+
+    <!-- ===== Main Presentation Stage ===== -->
+    <main class="stage" id="stage">
+      <div class="copy-hint">
+        <span>💡 <strong>เคล็ดลับการนำไปปรับแก้:</strong> สามารถลากเมาส์คลุมดำข้อความ ตาราง โค้ด หรือไดอะแกรมเพื่อ <strong>Ctrl+C</strong> ได้ทุกจุด (คลิกบนสไลด์จะไม่เปลี่ยนหน้า)</span>
+        <span>ใช้ปุ่มลูกศร <strong>← / →</strong> หรือแถบด้านล่างเพื่อเปลี่ยนสไลด์</span>
+      </div>
+
+      <!-- ==================== SLIDE 1 ==================== -->
+      <section class="slide-wrapper active" data-title="หน้าปก: C-Exchange">
+        <article class="slide">
+          <div class="hero-grid">
+            <div>
+              <span class="pill pill-cyan">CPE101 COMPUTER PROGRAMMING // KMUTT</span>
+              <h1 class="hero-title">C-Exchange</h1>
+              <p class="hero-subtitle">
+                <strong>Terminal-Based Educational Trading Simulator &amp; Limit Order Book Engine</strong><br />
+                ระบบจำลองกระดานเทรดออฟไลน์เพื่อการเรียนรู้กลไกตลาดการเงินและโครงสร้างข้อมูลภาษา C
+              </p>
+
+              <div class="meta-box">
+                <div><strong>วิชา:</strong> CPE101 การเขียนโปรแกรมคอมพิวเตอร์ (Computer Programming)</div>
+                <div><strong>ภาษาและมาตรฐาน:</strong> Pure C (C99 Standard) — 0 External Libraries</div>
+                <div><strong>ผู้จัดทำ:</strong> <span class="editable-placeholder">[ใส่ชื่อ-นามสกุล และรหัสนักศึกษา สมาชิกกลุ่ม]</span></div>
+                <div><strong>อาจารย์ที่ปรึกษา / ผู้สอน:</strong> <span class="editable-placeholder">[ใส่ชื่ออาจารย์ประจำวิชา]</span></div>
+              </div>
+            </div>
+
+            <div class="terminal-box">
+              <div class="terminal-bar">
+                <div class="term-dots">
+                  <span style="background:#ef4444"></span>
+                  <span style="background:#f59e0b"></span>
+                  <span style="background:#22c55e"></span>
+                </div>
+                <span>c-exchange.exe — Bloomberg-Style TUI</span>
+              </div>
+              <pre class="terminal-content"><span class="c-cyan">+---------------------------------------------------+</span>
+<span class="c-cyan">|   C-EXCHANGE v1.0 // EDUCATIONAL TRADING ENGINE   |</span>
+<span class="c-cyan">+---------------------------------------------------+</span>
+TICKER: <span class="c-amber">BTC/USD</span> | LAST: <span class="c-green">$50,053.99</span> | SPREAD: $38.94
+SCENARIO: <span class="c-cyan">REALISTIC MARKET (Cycle: UPTREND Rally)</span>
+TREND (10 ticks): [<span class="c-green">_-=+*^++^=</span>] CHG: <span class="c-green">+$53.99 (+0.11%)</span>
+<span class="c-muted">-----------------------------------------------------</span>
+  SIDE    PRICE ($)     VOLUME    | RECENT TRADES
+  <span class="c-red">ASK     50153.02      0.5443</span>    | <span class="c-red">SELL 50015.05 0.10</span>
+  <span class="c-red">ASK     50063.26      0.5626</span>    | <span class="c-green">BUY  50053.99 0.31</span>
+  <span class="c-amber">--- SPREAD: $38.94 (Bid 50015 / Ask 50053) ---</span>
+  <span class="c-green">BID     50015.05      0.4092</span>    |
+  <span class="c-green">BID     49949.88      0.2357</span>    |
+<span class="c-muted">-----------------------------------------------------</span>
+Cash: <span class="c-green">$7,525.00</span> | Locked: <span class="c-amber">$2,475.00</span> | Equity: <span class="c-cyan">$10,000</span>
+[1] Limit  [2] Market  [3] Cancel  [4] Step  [5] Auto
+[6] Scenario  [9] Academy  [10] Chart  [11] History</pre>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>C-Exchange Project Presentation // CPE101</span>
+            <span>Slide 01 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 1 — ประมาณ 30 วินาที)</span></div>
+          สวัสดีครับ/ค่ะ อาจารย์และเพื่อนๆ วันนี้กลุ่มของเราขอนำเสนอโครงงานวิชา CPE101 ชื่อว่า <strong>C-Exchange</strong> ซึ่งเป็นระบบจำลองกระดานเทรดแบบออฟไลน์ที่พัฒนาด้วยภาษา C ล้วนๆ (Pure C99) โดยจุดมุ่งหมายของเราคือการสร้างทั้งเครื่องมือจำลองการเรียนรู้กลไกตลาดการเงิน และแสดงการประยุกต์ใช้โครงสร้างข้อมูลและ Pointer ในภาษา C อย่างเต็มรูปแบบครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 2 ==================== -->
+      <section class="slide-wrapper" data-title="ที่มาและปัญหา (Black Box)">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">01 // Background &amp; Problem Statement</div>
+                <h2 class="slide-title">ที่มาและความสำคัญ: ทำไมต้องสร้าง C-Exchange?</h2>
+              </div>
+              <span class="slide-tag">Problem → Solution</span>
+            </div>
+
+            <div class="slide-body">
+              <div class="grid-2">
+                <div class="card card-red">
+                  <h3>⚠️ อุปสรรคที่ 1: ความเสี่ยงทางการเงินจริง</h3>
+                  <p>ผู้เริ่มต้นที่สนใจการลงทุน (หุ้น / คริปโทเคอร์เรนซี) หากเข้าไปฝึกซื้อขายบนกระดานจริงทันที มีความเสี่ยงที่จะสูญเสียเงินทุนจริงจากความไม่เข้าใจระบบคำสั่งและสภาวะตลาดผันผวน</p>
+                </div>
+
+                <div class="card card-amber">
+                  <h3>📦 อุปสรรคที่ 2: ปัญหา "Black Box" (กล่องดำ)</h3>
+                  <p>แอปเทรดทั่วไปแสดงเพียงปุ่ม "ซื้อ/ขาย" และผลลัพธ์ แต่ไม่เปิดเผยกลไกเบื้องหลัง (Matching Engine) ทำให้ผู้เรียนไม่เห็นว่าคิวคำสั่งจับคู่อย่างไร สภาพคล่องคืออะไร และทำไมถึงเกิด Slippage</p>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="card">
+                  <h3>🔒 ระบบทั่วไป (Black Box Model)</h3>
+                  <div class="flow-diagram" style="margin-top:10px;">
+                    <div class="flow-row">
+                      <div class="flow-node" style="min-width:130px;"><strong>Input</strong><small>กดซื้อ / ขาย</small></div>
+                      <span class="flow-arrow">→</span>
+                      <div class="flow-node" style="min-width:155px; background:#090d16; border-color:var(--red);"><strong>⬛ Black Box</strong><small>มองไม่เห็นคิว / โค้ด</small></div>
+                      <span class="flow-arrow">→</span>
+                      <div class="flow-node" style="min-width:130px;"><strong>Output</strong><small>สำเร็จ / รอจับคู่</small></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card card-green">
+                  <h3>🔓 แนวทางของ C-Exchange (White Box Model)</h3>
+                  <ul class="clean-list">
+                    <li><strong>ปลอดภัย 100%:</strong> ฝึกเทรดแบบออฟไลน์ด้วยเงินจำลอง ($10,000 USD Sandbox)</li>
+                    <li><strong>โปร่งใสเห็นทุกขั้นตอน:</strong> กดเดินตลาดทีละ 1 ก้าว (Step-Tick) ดู Order Book ขยับจริง</li>
+                    <li><strong>เปิดโค้ดภาษา C ศึกษาได้:</strong> เห็นการใช้ Doubly Linked List, FIFO Queue และ Dynamic Memory จริง</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Background &amp; Rationale</span>
+            <span>Slide 02 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 2 — ประมาณ 1 นาที)</span></div>
+          จุดเริ่มต้นของโครงงานนี้มาจากปัญหา 2 ข้อหลักครับ ข้อแรกคือมือใหม่ที่อยากเข้าใจการเทรดมักกังวลเรื่องการเสียเงินจริง ส่วนข้อที่สองเรียกว่าปัญหา <strong>Black Box หรือกล่องดำ</strong> ครับ คือเวลาเราใช้แอปเทรดทั่วไป เราเห็นแค่ตอนกดซื้อแล้วระบบบอกว่าสำเร็จ แต่เรามองไม่เห็นข้างในว่าระบบจัดคิวยังไง ใครมาก่อนได้ก่อน หรือทำไมราคาถึงคลาดเคลื่อน (Slippage) ดังนั้นเราจึงสร้าง C-Exchange เพื่อให้เป็นระบบแบบ <strong>White Box</strong> ที่ปลอดภัย ออฟไลน์ และเปิดให้เห็นทั้งกลไกตลาดและโครงสร้างข้อมูลภาษา C ข้างในครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 3 ==================== -->
+      <section class="slide-wrapper" data-title="เปรียบเทียบแพลตฟอร์ม">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">02 // Comparative Analysis</div>
+                <h2 class="slide-title">การเปรียบเทียบกับแพลตฟอร์มที่มีอยู่</h2>
+              </div>
+              <span class="slide-tag">Objective Comparison</span>
+            </div>
+
+            <div class="slide-body">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:20%;">เกณฑ์การเปรียบเทียบ</th>
+                    <th style="width:25%;">กระดานเทรดเชิงพาณิชย์<br /><small style="font-weight:400; color:var(--text-muted);">(เช่น Binance, Bitkub, Streaming)</small></th>
+                    <th style="width:25%;">ระบบเทรดจำลองออนไลน์<br /><small style="font-weight:400; color:var(--text-muted);">(เช่น Click2Win, TradingView)</small></th>
+                    <th class="highlight-col" style="width:30%; color:#86efac;">C-Exchange (โครงงานนี้)<br /><small style="font-weight:400; color:#bbf7d0;">Offline Educational Simulator</small></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>วัตถุประสงค์หลัก</strong></td>
+                    <td>ซื้อขายสินทรัพย์จริงในตลาดทุน</td>
+                    <td>ฝึกเทรดด้วยข้อมูลราคาตลาดจริง</td>
+                    <td class="highlight-col">เรียนรู้กลไก LOB และ Data Structures ภาษา C</td>
+                  </tr>
+                  <tr>
+                    <td><strong>ประเภทเงินทุน</strong></td>
+                    <td>เงินทุนจริง (มีความเสี่ยงตามตลาด)</td>
+                    <td>เงินจำลอง (Virtual Balance)</td>
+                    <td class="highlight-col">เงินจำลองใน Sandbox ($10,000 USD)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>การเชื่อมต่อเครือข่าย</strong></td>
+                    <td>ต้องเชื่อมต่ออินเทอร์เน็ตและบัญชี</td>
+                    <td>ต้องเชื่อมต่ออินเทอร์เน็ตและบัญชี</td>
+                    <td class="highlight-col"><span class="pill pill-green">ออฟไลน์ 100%</span> ใช้งานได้ทันที</td>
+                  </tr>
+                  <tr>
+                    <td><strong>การควบคุมสภาวะตลาด</strong></td>
+                    <td>เป็นไปตามกลไกตลาดจริง</td>
+                    <td>อิงเวลาและราคาตลาดจริง</td>
+                    <td class="highlight-col">เลือกจำลองได้ทันที 4 โหมด + Step-Tick</td>
+                  </tr>
+                  <tr>
+                    <td><strong>ความโปร่งใสของกลไก</strong></td>
+                    <td>ระบบปิดเชิงพาณิชย์ (Closed-Source)</td>
+                    <td>ระบบปิดเชิงพาณิชย์ (Closed-Source)</td>
+                    <td class="highlight-col">เปิดซอร์สโค้ด Pure C ศึกษา Matching Engine ได้</td>
+                  </tr>
+                  <tr>
+                    <td><strong>บทเรียนฝึกปฏิบัติ</strong></td>
+                    <td>บทความ / คู่มือแยกส่วน</td>
+                    <td>เน้นหน้ากระดานฝึกเทรด</td>
+                    <td class="highlight-col">มี Trading Academy 5 ด่าน + Price Assistant</td>
+                  </tr>
+                  <tr>
+                    <td><strong>ขอบเขต / ข้อจำกัด</strong></td>
+                    <td>รองรับหลายสินทรัพย์, สภาพคล่องจริง</td>
+                    <td>รองรับหลายสินทรัพย์, ราคาอ้างอิงจริง</td>
+                    <td class="highlight-col">จำลอง 1 สินทรัพย์ (BTC/USD) เพื่อเน้น Data Structure</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="callout callout-amber">
+                <strong>หมายเหตุเพื่อการศึกษา (Academic Disclaimer):</strong> ชื่อแพลตฟอร์มและเครื่องหมายการค้าที่กล่าวถึงเป็นทรัพย์สินของเจ้าของแต่ละราย อ้างอิงเพื่อการศึกษาเปรียบเทียบเชิงเทคนิคเท่านั้น โครงงานนี้เป็นซอฟต์แวร์จำลองสำหรับรายวิชา CPE101 ไม่ใช่แพลตฟอร์มซื้อขายจริงและไม่ถือเป็นคำแนะนำการลงทุน
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Comparative Study (Factual &amp; Academic)</span>
+            <span>Slide 03 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 3 — ประมาณ 1 นาที)</span></div>
+          เมื่อเทียบกับแพลตฟอร์มที่มีอยู่แล้ว เราแบ่งเป็น 2 กลุ่มครับ คือกระดานเทรดจริง และเว็บเทรดจำลองออนไลน์ ซึ่งแต่ละระบบมีจุดประสงค์แตกต่างกัน กระดานจริงเหมาะกับการลงทุนจริง ส่วนเว็บจำลองออนไลน์เหมาะกับการซ้อมบนข้อมูลตลาดจริง แต่ทั้งสองแบบต้องต่ออินเทอร์เน็ตและเป็นระบบปิด ส่วน C-Exchange ของเราไม่ได้สร้างมาแข่งกับแพลตฟอร์มเหล่านี้ แต่เจาะจงเพื่อ <strong>การเรียนการสอนแบบออฟไลน์</strong> ที่สั่งจำลองตลาดขาขึ้นหรือตลาดดิ่ง (Panic Dump) ได้ทันที และเปิดดูซอร์สโค้ดภาษา C ได้ครับ โดยมีข้อจำกัดคือจำลองเพียง 1 สินทรัพย์ (BTC/USD) เพื่อโฟกัสที่ความแข็งแรงของโครงสร้างข้อมูลครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 4 ==================== -->
+      <section class="slide-wrapper" data-title="วัตถุประสงค์และขอบเขต">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">03 // Objectives &amp; Project Scope</div>
+                <h2 class="slide-title">วัตถุประสงค์และขอบเขตการพัฒนา</h2>
+              </div>
+              <span class="slide-tag">Finance + CPE101</span>
+            </div>
+
+            <div class="slide-body">
+              <div class="stat-row">
+                <div class="stat-box">
+                  <div class="stat-num">Pure C99</div>
+                  <div class="stat-label">0 External Libraries (Standard C + -lm)</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-num" style="color:var(--green);">10 Modules</div>
+                  <div class="stat-label">แยก Header (.h) &amp; Source (.c) ชัดเจน</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-num" style="color:var(--amber);">3,422 LOC</div>
+                  <div class="stat-label">รวมซอร์สโค้ดและชุด Unit Test</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-num" style="color:var(--purple);">11 + 1</div>
+                  <div class="stat-label">เมนูการทำงานหลัก + Exit ปลอดภัย</div>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="card card-cyan">
+                  <h3>📚 ด้านการเรียนรู้กลไกตลาดการเงิน (Educational Goals)</h3>
+                  <ul class="clean-list">
+                    <li>เข้าใจโครงสร้าง <strong>Limit Order Book (LOB)</strong>, ฝั่ง Bid/Ask และส่วนต่างราคา (Spread)</li>
+                    <li>เข้าใจความต่างระหว่าง <strong>Limit Order (Maker)</strong> กับ <strong>Market Order (Taker)</strong> และผลของ <strong>Slippage</strong></li>
+                    <li>ฝึกบริหารพอร์ตและความเสี่ยงผ่าน <strong>Avg Entry, Realized / Unrealized P&amp;L</strong> และ Win Rate</li>
+                    <li>ทดลองสังเกตพฤติกรรมตลาดในสถานการณ์ต่างๆ ผ่านโหมด <strong>Scenarios</strong> และ <strong>Trading Academy</strong></li>
+                  </ul>
+                </div>
+
+                <div class="card card-green">
+                  <h3>💻 ด้านวิศวกรรมคอมพิวเตอร์ (CPE101 C Goals)</h3>
+                  <ul class="clean-list">
+                    <li>ประยุกต์ใช้ <strong>Nested Structs, Doubly Linked List</strong> และ <strong>FIFO Queue</strong> ด้วย Pointer</li>
+                    <li>บริหารหน่วยความจำแบบพลวัต (<code>malloc</code> / <code>free</code>) ให้ปราศจาก <strong>Memory Leak</strong></li>
+                    <li>จัดการไฟล์ถาวรด้วย <strong>File I/O</strong> ทั้งแบบ Binary (<code>fwrite</code>/<code>fread</code>) และ Text Audit Log</li>
+                    <li>เขียนโปรแกรมแบบ <strong>Modular Programming</strong> คอมไพล์ข้ามแพลตฟอร์มด้วย <code>Makefile</code> และ <code>.bat</code></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Project Objectives &amp; Scope</span>
+            <span>Slide 04 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 4 — ประมาณ 45 วินาที)</span></div>
+          วัตถุประสงค์ของเรามี 2 ด้านคู่กันครับ ฝั่งซ้ายคือด้านการเรียนรู้ให้ผู้ใช้เข้าใจกลไก Order Book, Limit vs Market Order, Slippage และกำไรขาดทุน ส่วนฝั่งขวาคือเป้าหมายหลักของวิชา CPE101 คือการใช้ภาษา C มาตรฐาน C99 โดยไม่พึ่งไลบรารีภายนอกเลยครับ ปัจจุบันโปรเจกต์ประกอบด้วย 10 โมดูล รวมกว่า 3,400 บรรทัด ครอบคลุมทั้ง Pointer, Doubly Linked List, Dynamic Memory และการบันทึกไฟล์ Binary/Text ครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 5 ==================== -->
+      <section class="slide-wrapper" data-title="สถาปัตยกรรมระบบ & 10 โมดูล">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">04 // System Architecture &amp; Modular Design</div>
+                <h2 class="slide-title">สถาปัตยกรรมระบบและโครงสร้าง 10 โมดูล</h2>
+              </div>
+              <span class="slide-tag">Modular C Architecture</span>
+            </div>
+
+            <div class="slide-body">
+              <div class="grid-2" style="grid-template-columns: 1.05fr 0.95fr; align-items: start;">
+                <!-- Architecture Flow -->
+                <div class="card">
+                  <h3>🏗️ Data Flow Architecture</h3>
+                  <div class="flow-diagram" style="margin-top:12px;">
+                    <div class="flow-row">
+                      <div class="flow-node" style="border-color:var(--cyan);">
+                        <strong>User Input / TUI</strong>
+                        <small>main.c, ui.c, tutorial.c</small>
+                      </div>
+                      <div class="flow-node" style="border-color:var(--purple);">
+                        <strong>Market-Maker Bots</strong>
+                        <small>bot.c (4 Scenarios)</small>
+                      </div>
+                    </div>
+                    <div class="flow-arrow">▼</div>
+                    <div class="flow-node" style="width:92%; border-color:var(--amber);">
+                      <strong>Pre-Trade Risk Validator &amp; Matching Engine</strong>
+                      <small>engine.c + portfolio.c (เช็กยอดเงิน / Lock Funds / Price-Time FIFO)</small>
+                    </div>
+                    <div class="flow-arrow">▼</div>
+                    <div class="flow-node" style="width:92%; border-color:var(--green); background:rgba(34,197,94,0.08);">
+                      <strong>Limit Order Book (2-Tier Doubly Linked List)</strong>
+                      <small>orderbook.c + order.c (Bids: High→Low | Asks: Low→High)</small>
+                    </div>
+                    <div class="flow-arrow">▼</div>
+                    <div class="flow-row">
+                      <div class="flow-node">
+                        <strong>Persistence (File I/O)</strong>
+                        <small>storage.c (.dat &amp; .log)</small>
+                      </div>
+                      <div class="flow-node">
+                        <strong>Dashboard &amp; Live Chart</strong>
+                        <small>ui.c &amp; chart.c (ANSI)</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 10 Modules Table -->
+                <table class="data-table" style="font-size:12.8px;">
+                  <thead>
+                    <tr>
+                      <th>โมดูล (.h / .c)</th>
+                      <th>หน้าที่หลัก</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>common.h</code></td><td>ค่าคงที่ ANSI, Enum, Struct กลาง (Trade, Candle, History)</td></tr>
+                    <tr><td><code>order</code></td><td>สร้าง/ทำลายหน่วยความจำ <code>Order</code> (<code>malloc</code>/<code>free</code>)</td></tr>
+                    <tr><td><code>orderbook</code></td><td>จัดการ 2-Tier Doubly Linked List (Add, Remove, Find, Spread)</td></tr>
+                    <tr><td><code>engine</code></td><td>แกนหลักจับคู่คำสั่ง, บันทึก Candle &amp; Client History</td></tr>
+                    <tr><td><code>portfolio</code></td><td>เช็กยอดเงิน, Lock/Unlock เงินทุน, คำนวณ P&amp;L และ Win Rate</td></tr>
+                    <tr><td><code>bot</code></td><td>จำลองสภาพคล่อง 4 สภาวะ + EMA Cycle + Whale Shock</td></tr>
+                    <tr><td><code>storage</code></td><td>บันทึก/โหลด Binary (<code>users.dat</code>) และ Log Files</td></tr>
+                    <tr><td><code>ui</code></td><td>วาด Dashboard, Price Assistant, My History, Safe Input</td></tr>
+                    <tr><td><code>chart</code></td><td>วาดกราฟแท่งเทียน OHLC, Line Chart, Volume &amp; Sparkline</td></tr>
+                    <tr><td><code>tutorial</code> &amp; <code>main</code></td><td>Trading Academy 5 ด่าน และ Main Loop ควบคุมโปรแกรม</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Modular Architecture (include/*.h &amp; src/*.c)</span>
+            <span>Slide 05 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 5 — ประมาณ 1 นาที)</span></div>
+          ด้านสถาปัตยกรรม เราออกแบบโค้ดแบบ Modular Programming แยกความรับผิดชอบออกเป็น 10 โมดูลชัดเจนครับ คำสั่งจากทั้งผู้ใช้และบอทจะวิ่งผ่านตัวตรวจสอบความเสี่ยง (Risk Validator) ก่อนเข้า Matching Engine เพื่อจับคู่กับ Limit Order Book เมื่อจับคู่สำเร็จจะอัปเดตพอร์ต บันทึกลงไฟล์ และแสดงผลออกทางหน้าจอ Dashboard กับกราฟราคาครับ การแยกโมดูลแบบนี้ทำให้ดูแลโค้ดง่ายและเขียน Unit Test ทดสอบทีละส่วนได้สะดวกครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 6 ==================== -->
+      <section class="slide-wrapper" data-title="ไฮไลต์ #1: Data Structures">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">05 // Core CPE101 Highlight #1</div>
+                <h2 class="slide-title">Data Structures: 2-Tier Doubly Linked List &amp; FIFO Queue</h2>
+              </div>
+              <span class="slide-tag">Price-Time Priority</span>
+            </div>
+
+            <div class="slide-body">
+              <!-- Visual Pointer Diagram (Copyable HTML) -->
+              <div class="card">
+                <h3>🔗 โครงสร้างหน่วยความจำ 2 ชั้น (Bids: เรียงราคาสูง → ต่ำ | Asks: เรียงราคาต่ำ → สูง)</h3>
+                <div style="margin-top:10px;">
+                  <div class="ptr-row">
+                    <div class="ptr-level">
+                      <span class="c-cyan">PriceLevel #1 (Best Bid)</span><br />
+                      price: <strong>$50,000.00</strong><br />
+                      vol: 2.50 BTC
+                    </div>
+                    <span class="ptr-link">── head ──▶</span>
+                    <div class="ptr-order">
+                      <strong>Order #02</strong> (มาก่อน)<br />
+                      qty: 2.00 | t=101
+                    </div>
+                    <span class="ptr-link">⇄</span>
+                    <div class="ptr-order">
+                      <strong>Order #03</strong> (มาทีหลัง)<br />
+                      qty: 0.50 | t=102 (tail)
+                    </div>
+                    <span class="ptr-link">→ NULL</span>
+                  </div>
+
+                  <div style="margin-left:68px; color:var(--amber); font-family:var(--font-mono); font-size:13px; margin-bottom:6px;">⇅ prev / next (Price Priority)</div>
+
+                  <div class="ptr-row" style="margin-bottom:0;">
+                    <div class="ptr-level">
+                      <span class="c-cyan">PriceLevel #2</span><br />
+                      price: <strong>$49,000.00</strong><br />
+                      vol: 1.00 BTC
+                    </div>
+                    <span class="ptr-link">── head ──▶</span>
+                    <div class="ptr-order">
+                      <strong>Order #01</strong><br />
+                      qty: 1.00 | t=100 (head=tail)
+                    </div>
+                    <span class="ptr-link">→ NULL</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="terminal-box">
+                  <div class="terminal-bar">
+                    <span>include/orderbook.h — Actual C Struct</span>
+                    <span>C99</span>
+                  </div>
+                  <pre class="terminal-content"><span class="c-purple">typedef struct</span> PriceLevel {
+    <span class="c-cyan">double</span> price;           <span class="c-muted">// ระดับราคา</span>
+    <span class="c-cyan">double</span> total_volume;    <span class="c-muted">// ปริมาณรวมในราคานี้</span>
+    <span class="c-cyan">int</span>    order_count;
+    Order* head;            <span class="c-green">// ออเดอร์แรก (ได้สิทธิ์ก่อน - FIFO)</span>
+    Order* tail;            <span class="c-green">// ออเดอร์ล่าสุด (ต่อท้ายคิว O(1))</span>
+    <span class="c-purple">struct</span> PriceLevel* next;
+    <span class="c-purple">struct</span> PriceLevel* prev;
+} PriceLevel;</pre>
+                </div>
+
+                <div class="card card-green">
+                  <h3>⚡ ทำไมเลือก Doubly Linked List แทน Array?</h3>
+                  <ul class="clean-list">
+                    <li><strong>ลบหัวแถวเร็วระดับ <code>O(1)</code>:</strong> เมื่อออเดอร์หน้าสุดจับคู่เสร็จหรือถูกยกเลิก สามารถสลับ Pointer <code>prev</code>/<code>next</code> และ <code>free()</code> ได้ทันที ไม่ต้อง Shift Array แบบ <code>O(N)</code></li>
+                    <li><strong>ต่อท้ายคิว FIFO แบบ <code>O(1)</code>:</strong> มี Pointer <code>tail</code> ทำให้แทรกออเดอร์ใหม่ที่ราคาเดียวกันได้ทันที</li>
+                    <li><strong>คืนหน่วยความจำอัตโนมัติ:</strong> เมื่อ <code>PriceLevel</code> ไม่มีออเดอร์เหลืออยู่ ระบบจะถอด Node และ <code>free(pl)</code> ทันที</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Data Structures &amp; Pointer Design</span>
+            <span>Slide 06 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 6 — ประมาณ 1.5 นาที — สไลด์สำคัญที่สุด!)</span></div>
+          สไลด์นี้คือหัวใจสำคัญด้านวิศวกรรมคอมพิวเตอร์ของโปรเจกต์ครับ เราออกแบบสมุดคำสั่งซื้อขายเป็น <strong>Doubly Linked List 2 ชั้น</strong> ชั้นแรกคือ <code>PriceLevel</code> ใช้เรียงลำดับตามราคา (Price Priority) ฝั่งซื้อเรียงจากแพงไปถูก ฝั่งขายเรียงจากถูกไปแพง และชั้นที่สองภายในแต่ละระดับราคาจะมี <code>Order</code> ต่อกันเป็นคิวแบบ FIFO (Time Priority) ใครส่งคำสั่งก่อนจะอยู่ที่ <code>head</code> และได้จับคู่ก่อนเสมอ เหตุผลที่ไม่ใช้ Array ธรรมดาเพราะในกระดานเทรดมีการลบออเดอร์หัวแถวตลอดเวลา ถ้าใช้ Array ต้องเลื่อนข้อมูลทั้งแถวเป็น O(N) แต่ Doubly Linked List แค่สลับ Pointer <code>prev</code> กับ <code>next</code> ใช้เวลาเพียง <strong>O(1)</strong> ครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 7 ==================== -->
+      <section class="slide-wrapper" data-title="ไฮไลต์ #2: Matching & Risk">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">06 // Core CPE101 Highlight #2</div>
+                <h2 class="slide-title">Matching Engine, Slippage &amp; Risk Management</h2>
+              </div>
+              <span class="slide-tag">engine.c &amp; portfolio.c</span>
+            </div>
+
+            <div class="slide-body">
+              <div class="grid-2">
+                <div class="card card-cyan">
+                  <h3>🔄 กรณีศึกษาจริง: Market Buy กวาดข้ามระดับราคา (Slippage)</h3>
+                  <p>สมมติฝั่งขาย (Asks) ใน Order Book มีรายการรอขายอยู่ 2 ชั้น:</p>
+                  <ul class="clean-list">
+                    <li>ชั้นที่ 1 (Best Ask): <strong>0.05 BTC @ $50,000</strong></li>
+                    <li>ชั้นที่ 2 (Next Ask): <strong>0.05 BTC @ $51,000</strong></li>
+                  </ul>
+                  <div class="callout" style="margin-top:10px;">
+                    <strong>ผู้ใช้สั่ง Market Buy 0.08 BTC:</strong><br />
+                    • จับคู่รอบที่ 1: กินชั้นแรกหมด <code>0.05 × $50,000 = $2,500</code><br />
+                    • จับคู่รอบที่ 2: กวาดต่อชั้นสอง <code>0.03 × $51,000 = $1,530</code><br />
+                    • <strong>รวมจ่าย $4,030</strong> (ต้นทุนเฉลี่ย <code>$50,375/BTC</code> — สูงกว่า Best Ask เดิม = <strong>Slippage</strong>)<br />
+                    • ชั้นแรกถูก <code>free()</code> ทิ้งทันที และชั้นสองเหลือ 0.02 BTC
+                  </div>
+                </div>
+
+                <div class="card card-amber">
+                  <h3>🛡️ ระบบบริหารความเสี่ยง (Portfolio &amp; Locking)</h3>
+                  <ul class="clean-list">
+                    <li><strong>Pre-Trade Risk Check:</strong> ตรวจสอบยอดก่อนเข้า Engine ทุกครั้งผ่าน <code>portfolio_can_afford_buy/sell()</code> ป้องกันเงินหรือเหรียญติดลบ</li>
+                    <li><strong>Fund Locking (กัน Double Spending):</strong> เมื่อตั้ง Limit Order ระบบจะย้ายเงินจาก <code>Available Cash</code> → <code>Locked Cash</code> (หรือ <code>Locked BTC</code>) ทันที</li>
+                    <li><strong>Unlock on Cancel:</strong> เมื่อกดยกเลิกออเดอร์ ระบบจะถอดออกจาก Linked List, คืนหน่วยความจำ และปลดล็อกเงินกลับคืนทันที</li>
+                    <li><strong>Real-time Analytics:</strong> คำนวณ <strong>Weighted Avg Entry</strong>, <strong>Realized P&amp;L</strong> (กำไรจากการขายจริง), <strong>Unrealized P&amp;L</strong> และ <strong>Win Rate %</strong></li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="callout callout-green">
+                <strong>สรุปความแตกต่าง Limit vs Market ใน Engine:</strong> <strong>Limit Order</strong> ถ้าราคาชนฝั่งตรงข้ามจะจับคู่ทันที (Taker) ส่วนที่เหลือจะไปรอใน Order Book (Maker) | ส่วน <strong>Market Order</strong> จะกวาดจับคู่ทันทีตามสภาพคล่องที่มีและไม่ค้างในสมุดคำสั่ง
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Matching Logic &amp; Risk Validation</span>
+            <span>Slide 07 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 7 — ประมาณ 1 นาที)</span></div>
+          มาดูการทำงานจริงของ Matching Engine ครับ ตัวอย่างทางซ้ายคือเคสที่เรานำมาเขียนเป็น Unit Test ด้วย สมมติมีคนตั้งขายอยู่ 2 ราคาคือ 50,000 กับ 51,000 ดอลลาร์ อย่างละ 0.05 BTC ถ้าเราสั่ง Market Buy 0.08 BTC ระบบจะจับคู่ชั้นถูกสุดก่อนจนหมดแล้วค่อยกวาดขึ้นไปซื้อชั้น 51,000 อีก 0.03 BTC ทำให้เกิดราคาเฉลี่ยที่สูงขึ้นที่เรียกว่า Slippage ครับ ส่วนด้านขวาคือระบบป้องกันความเสี่ยง เมื่อผู้ใช้ตั้ง Limit Order ระบบจะล็อกเงินไว้ใน <code>Locked Cash</code> เพื่อป้องกันไม่ให้เอาเงินก้อนเดียวกันไปกดซื้อซ้ำจนเงินติดลบครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 8 ==================== -->
+      <section class="slide-wrapper" data-title="ไฮไลต์ #3: Market Bots & Scenarios">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">07 // Market Simulation Engine</div>
+                <h2 class="slide-title">Market-Maker Bots &amp; 4 สภาวะตลาดจำลอง</h2>
+              </div>
+              <span class="slide-tag">src/bot.c</span>
+            </div>
+
+            <div class="slide-body">
+              <div class="grid-4">
+                <div class="card card-cyan">
+                  <h3>🌊 1. Realistic</h3>
+                  <p><span class="pill pill-cyan">ค่าเริ่มต้น</span></p>
+                  <p style="margin-top:8px;">สลับรอบคลื่นตลาดอัตโนมัติ 5 ระยะ (Sideways, Uptrend, Overbought Pullback, Downtrend, Oversold Bounce) อิงเส้นค่าเฉลี่ย <strong>12-tick EMA</strong></p>
+                </div>
+
+                <div class="card">
+                  <h3>⚖️ 2. Normal</h3>
+                  <p><span class="pill pill-purple">สมดุล 50/50</span></p>
+                  <p style="margin-top:8px;">สุ่มวางสภาพคล่องทั้งฝั่งซื้อและฝั่งขายอย่างสมดุลด้วย Random Walk (±0.55%) เหมาะกับการฝึกดู Spread แคบๆ</p>
+                </div>
+
+                <div class="card card-green">
+                  <h3>🚀 3. Bull Market</h3>
+                  <p><span class="pill pill-green">85% Buy</span></p>
+                  <p style="margin-top:8px;">บอทเน้นส่งคำสั่งซื้อขนาดใหญ่ (+0.4% ถึง +1.5%) กวาดฝั่ง Ask ทำให้ราคาทะยานขึ้นต่อเนื่อง เหมาะฝึกขายทำกำไร</p>
+                </div>
+
+                <div class="card card-red">
+                  <h3>📉 4. Panic Dump</h3>
+                  <p><span class="pill pill-red">85% Sell</span></p>
+                  <p style="margin-top:8px;">บอทเทขายตื่นตระหนก (-0.4% ถึง -1.6%) ฝั่ง Bid รับไม่ทัน เกิดภาวะ Slippage รุนแรง เหมาะฝึกบริหารความเสี่ยง</p>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="card card-amber">
+                  <h3>🐋 Fat-Tail Jump-Diffusion Shocks (เหตุการณ์ผันผวนหายาก 5%/Tick)</h3>
+                  <ul class="clean-list">
+                    <li><strong>โอกาส 3.5% (Whale Spike / Dump):</strong> ราคาพุ่งหรือร่วงแรง ±2.0% ถึง ±4.0% ในรอบเดียวพร้อมออเดอร์วาฬ</li>
+                    <li><strong>โอกาส 1.5% (Mega Pump / Flash Crash):</strong> เหตุการณ์ระดับ Black Swan เหวี่ยงแรง ±4.5% ถึง ±8.5%</li>
+                  </ul>
+                </div>
+
+                <div class="card">
+                  <h3>🧹 การคุมประสิทธิภาพและหน่วยความจำของบอท</h3>
+                  <ul class="clean-list">
+                    <li><strong>Pruning (<code>bot_prune_excess_levels</code>):</strong> จำกัดความลึกของ Order Book ไม่เกิน <strong>10 ระดับต่อฝั่ง</strong> ป้องกันหน่วยความจำบวมเมื่อรันนานๆ</li>
+                    <li><strong>Auto-Refill (<code>bot_ensure_min_depth</code>):</strong> เติมสภาพคล่องอัตโนมัติให้มีอย่างน้อย 4 ระดับต่อฝั่งเสมอ กระดานจึงไม่เคยว่างเปล่า</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Offline Liquidity &amp; Market Regime Simulation</span>
+            <span>Slide 08 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 8 — ประมาณ 1 นาที)</span></div>
+          เนื่องจากโปรแกรมทำงานแบบออฟไลน์ 100% เราจึงสร้าง <strong>Market-Maker Bots</strong> ขึ้นมาจำลองสภาพคล่องและพฤติกรรมตลาด 4 รูปแบบครับ โหมดเริ่มต้นคือ <strong>Realistic Market</strong> ที่คำนวณเส้นค่าเฉลี่ยเคลื่อนที่ EMA เพื่อสลับคลื่นขาขึ้น-ขาลงอย่างเป็นธรรมชาติ และยังใส่เหตุการณ์ผันผวนหายากอย่าง Whale Shock กับ Flash Crash เพื่อให้ใกล้เคียงตลาดคริปโทฯ จริง นอกจากนี้บอทยังมีระบบ Pruning คอยตัดระดับราคาเก่าที่ลึกเกิน 10 ชั้นทิ้ง เพื่อควบคุมไม่ให้กินแรมเพิ่มเรื่อยๆ ด้วยครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 9 ==================== -->
+      <section class="slide-wrapper" data-title="ฟีเจอร์เสริม: Chart, Academy, I/O">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">08 // User Experience &amp; Educational Features</div>
+                <h2 class="slide-title">ฟีเจอร์เพื่อการเรียนรู้ การแสดงผล และ File I/O</h2>
+              </div>
+              <span class="slide-tag">Pure C TUI + Persistence</span>
+            </div>
+
+            <div class="slide-body">
+              <div class="grid-2">
+                <div class="card card-cyan">
+                  <h3>📊 1. Pure-C Live Price Chart (<code>chart.c</code>)</h3>
+                  <ul class="clean-list">
+                    <li>วาดกราฟสดใน Terminal ด้วย ANSI Escape Codes ไม่ใช้ไลบรารีกราฟิก</li>
+                    <li>รองรับ <strong>OHLC Candlestick</strong> (แท่งเทียนเขียว/แดง + ไส้เทียน) และ <strong>Line Chart</strong></li>
+                    <li>แสดง <strong>Volume Bar</strong> ด้านล่าง + เส้นต้นทุนเฉลี่ย <code>--- &lt;AVG</code> ให้เห็นกำไร/ขาดทุนชัดเจน</li>
+                    <li>เก็บประวัติย้อนหลัง 60 Ticks พร้อม <strong>Mini Trend Sparkline</strong> บนหน้า Dashboard</li>
+                  </ul>
+                </div>
+
+                <div class="card card-purple">
+                  <h3>🎓 2. Interactive Trading Academy (<code>tutorial.c</code>)</h3>
+                  <ul class="clean-list">
+                    <li>คอร์สปฏิบัติจริง <strong>5 ด่าน (Missions)</strong> สำหรับผู้ไม่เคยเทรดมาก่อน</li>
+                    <li>ไล่ตั้งแต่: Bid/Ask/Spread → Market Order → Limit Order &amp; FIFO → Slippage → ขายทำกำไร → เอาตัวรอดใน Panic Dump</li>
+                    <li>รันบน <strong>Sandbox Engine แยกอิสระ</strong> ไม่กระทบเงินในพอร์ตหลัก จบคอร์สมี Graduation Certificate</li>
+                  </ul>
+                </div>
+
+                <div class="card card-green">
+                  <h3>🧭 3. Price Assistant &amp; My History (<code>ui.c</code>)</h3>
+                  <ul class="clean-list">
+                    <li><strong>Beginner Assistant:</strong> ก่อนสั่งซื้อ/ขาย ระบบช่วยคำนวณราคาแนะนำ (Dip Buy / Queue / Instant / Break-even / +2% Profit) และจำลองกำไรขาดทุนล่วงหน้า</li>
+                    <li><strong>My History (เมนู 11):</strong> แยกประวัติส่วนตัวจากบอทครบ 4 เหตุการณ์ (Buy Filled, Sell Filled + P&amp;L, Limit Placed, Cancelled) กรองดูได้ทันที</li>
+                  </ul>
+                </div>
+
+                <div class="card card-amber">
+                  <h3>💾 4. File I/O Persistence (<code>storage.c</code>)</h3>
+                  <ul class="clean-list">
+                    <li><code>data/users.dat</code> — บันทึก/โหลดสถานะ <code>Portfolio</code> แบบ <strong>Binary</strong> (<code>fwrite</code> / <code>fread</code>)</li>
+                    <li><code>data/transactions.log</code> — บันทึกประวัติการจับคู่ทั้งหมดแบบ <strong>Append-only Audit Trail</strong></li>
+                    <li><code>data/user_history.log</code> — บันทึกและโหลดประวัติการเทรดส่วนตัวอัตโนมัติเมื่อเปิดโปรแกรมใหม่</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Charting, Guided Tutorial, Assistant &amp; Persistence</span>
+            <span>Slide 09 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 9 — ประมาณ 1 นาที)</span></div>
+          เพื่อให้ผู้ที่ไม่มีพื้นฐานการเทรดใช้งานได้จริง เราเพิ่มฟีเจอร์เสริม 4 ส่วนครับ คือ (1) กราฟแท่งเทียน OHLC และกราฟเส้นที่วาดด้วยภาษา C ล้วนๆ พร้อมเส้นต้นทุนเฉลี่ย (2) โหมด Trading Academy 5 ด่านสอนจับมือทำบน Sandbox แยก (3) ตัวช่วยคำนวณราคา Price Assistant และหน้าประวัติส่วนตัว My History และ (4) ระบบ File I/O ที่บันทึกข้อมูลทั้งแบบ Binary และ Text Log เพื่อให้ปิดโปรแกรมแล้วเปิดกลับมาข้อมูลพอร์ตยังอยู่ครบครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 10 ==================== -->
+      <section class="slide-wrapper" data-title="การทดสอบ & Memory Safety">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">09 // Verification &amp; Quality Assurance</div>
+                <h2 class="slide-title">การทดสอบอัตโนมัติ (Unit Tests) และ Zero Memory Leak</h2>
+              </div>
+              <span class="slide-tag">8/8 PASS · ASan Clean</span>
+            </div>
+
+            <div class="slide-body">
+              <div class="grid-2" style="grid-template-columns: 1.15fr 0.85fr;">
+                <table class="data-table" style="font-size:12.6px;">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>ชื่อเคสทดสอบ (<code>tests/test_engine.c</code>)</th>
+                      <th>สิ่งที่ตรวจสอบ</th>
+                      <th>ผลลัพธ์</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>1</td><td><code>test_order_creation_and_free</code></td><td>การจัดสรรและคืนหน่วยความจำ Order</td><td><span class="pill pill-green">PASS</span></td></tr>
+                    <tr><td>2</td><td><code>test_orderbook_fifo_and_price_priority</code></td><td>การเรียงราคา &amp; คิว FIFO (head/tail)</td><td><span class="pill pill-green">PASS</span></td></tr>
+                    <tr><td>3</td><td><code>test_engine_matching_and_partial_fill</code></td><td>จับคู่บางส่วน (Partial Fill) &amp; หักเงิน</td><td><span class="pill pill-green">PASS</span></td></tr>
+                    <tr><td>4</td><td><code>test_engine_market_order_and_slippage</code></td><td>Market Order กวาดข้าม 2 ระดับราคา</td><td><span class="pill pill-green">PASS</span></td></tr>
+                    <tr><td>5</td><td><code>test_cancellation_and_unlock</code></td><td>ยกเลิกออเดอร์ + ปลดล็อกเงินคืนครบ</td><td><span class="pill pill-green">PASS</span></td></tr>
+                    <tr><td>6</td><td><code>test_persistence_save_load</code></td><td>บันทึก/โหลด Binary <code>users.dat</code></td><td><span class="pill pill-green">PASS</span></td></tr>
+                    <tr><td>7</td><td><code>test_candle_history_and_chart_tracking</code></td><td>เก็บ OHLCV Candle &amp; Rolling Window</td><td><span class="pill pill-green">PASS</span></td></tr>
+                    <tr><td>8</td><td><code>test_client_history_tracking</code></td><td>บันทึก/โหลดประวัติส่วนตัว &amp; P&amp;L</td><td><span class="pill pill-green">PASS</span></td></tr>
+                  </tbody>
+                </table>
+
+                <div style="display:flex; flex-direction:column; gap:14px;">
+                  <div class="card card-green">
+                    <h3>🛡️ Memory Safety &amp; Strict Build</h3>
+                    <ul class="clean-list">
+                      <li><strong>Strict Flags:</strong> คอมไพล์ผ่าน 0 Warning ด้วย<br /><code>-Wall -Wextra -pedantic -std=c99</code></li>
+                      <li><strong>Zero Memory Leak:</strong> ตรวจสอบผ่าน <strong>AddressSanitizer</strong> (<code>make asan</code>) และรองรับ <strong>Valgrind</strong></li>
+                      <li><strong>Safe Cleanup:</strong> เรียก <code>engine_cleanup()</code> → <code>orderbook_free()</code> คืนทุกโหนดก่อนจบโปรแกรม</li>
+                    </ul>
+                  </div>
+
+                  <div class="terminal-box">
+                    <div class="terminal-bar"><span>Output: .\test.bat / make asan</span></div>
+                    <pre class="terminal-content"><span class="c-cyan">=== RUNNING C-EXCHANGE UNIT TEST SUITE ===</span>
+<span class="c-green">[PASS]</span> test_order_creation_and_free
+<span class="c-green">[PASS]</span> test_orderbook_fifo_and_price_priority
+<span class="c-green">[PASS]</span> ... (8/8 test cases passed)
+<span class="c-green">ALL TESTS PASSED SUCCESSFULLY! (100%)</span>
+<span class="c-cyan">AddressSanitizer: Zero memory leaks detected!</span></pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Automated Testing &amp; Memory Leak Verification</span>
+            <span>Slide 10 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 10 — ประมาณ 45 วินาที)</span></div>
+          ด้านความถูกต้องและความปลอดภัยของโปรแกรม เราเขียนชุดทดสอบ Unit Test อัตโนมัติไว้ทั้งหมด 8 เคส ครอบคลุมตั้งแต่การสร้าง/ลบ Order, การเรียงคิว FIFO, Partial Fill, Slippage, การยกเลิกคืนเงิน, การเซฟไฟล์ Binary ไปจนถึงกราฟ Candle และประวัติส่วนตัว ซึ่งผ่านครบ 100% นอกจากนี้เรายังเปิด Flag <code>-Wall -Wextra -pedantic</code> เพื่อให้โค้ดไม่มี Warning และตรวจสอบผ่าน AddressSanitizer ยืนยันว่า <strong>Zero Memory Leak</strong> ครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 11 ==================== -->
+      <section class="slide-wrapper" data-title="ลำดับการสาธิตสด (Live Demo)">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">10 // Live Demonstration Plan</div>
+                <h2 class="slide-title">ลำดับการสาธิตการทำงานจริง (Live Demo)</h2>
+              </div>
+              <span class="slide-tag">3–4 นาที</span>
+            </div>
+
+            <div class="slide-body">
+              <div class="grid-3">
+                <div class="card card-cyan">
+                  <h3>Step 1: Build &amp; Test</h3>
+                  <p>รัน <code>.\build.bat</code> และ <code>.\test.bat</code> (หรือ <code>make test</code>)</p>
+                  <p><small style="color:var(--text-muted);">โชว์การคอมไพล์สะอาด 0 Warning และผล Unit Test 8/8 ผ่าน 100%</small></p>
+                </div>
+
+                <div class="card card-amber">
+                  <h3>Step 2: Limit Order &amp; Cancel</h3>
+                  <p>กด <code>[1]</code> ตั้ง Limit Buy ต่ำกว่าตลาด → ดูยอด <strong>Locked Cash</strong> และคิว</p>
+                  <p>กด <code>[3]</code> ยกเลิกออเดอร์ → ดูระบบปลดล็อกเงินคืนและ <code>free()</code> ทันที</p>
+                </div>
+
+                <div class="card card-green">
+                  <h3>Step 3: Market Order &amp; Slippage</h3>
+                  <p>กด <code>[2]</code> สั่ง Market Buy <code>0.05 BTC</code></p>
+                  <p><small style="color:var(--text-muted);">ชี้ให้ดูรายการใน Recent Matched Trades และต้นทุนเฉลี่ย <code>Avg Entry</code> ที่อัปเดตทันที</small></p>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="card card-purple">
+                  <h3>Step 4: Scenario, Auto-Tick &amp; Live Price Chart</h3>
+                  <ul class="clean-list">
+                    <li>กด <code>[6]</code> เปลี่ยนเป็น <strong>Bull Market</strong> แล้วกด <code>[5]</code> รัน Auto-Tick 10 รอบ</li>
+                    <li>กด <code>[10]</code> เปิดหน้า <strong>Live Price Chart</strong> โชว์แท่งเทียน OHLC, เส้นต้นทุน <code>&lt;AVG</code> และกดสลับเป็น Line Chart</li>
+                  </ul>
+                </div>
+
+                <div class="card card-green">
+                  <h3>Step 5: ทำกำไร (Realized P&amp;L) &amp; File Persistence</h3>
+                  <ul class="clean-list">
+                    <li>กด <code>[2]</code> สั่ง Market Sell ปิดทำกำไร → ชี้ดู <strong>Realized P&amp;L สีเขียว</strong> และ <strong>Win Rate 100%</strong></li>
+                    <li>กด <code>[11]</code> ดู <strong>My History</strong> แล้วกด <code>[0]</code> ออกจากโปรแกรม พร้อมเปิดดูไฟล์ <code>data/transactions.log</code></li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="callout">
+                <strong>หมายเหตุการเตรียมตัว:</strong> แนะนำอัดวิดีโอหน้าจอตอนรันจริงความยาว 2 นาทีเก็บไว้สำรองในโฟลเดอร์นี้ด้วย เผื่อกรณีเครื่องพรีเซนต์เกิดเหตุสุดวิสัยครับ
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>Live Terminal Demonstration Flow</span>
+            <span>Slide 11 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 11 — ก่อนสลับหน้าจอไป Demo)</span></div>
+          ต่อไปขออนุญาตสลับหน้าจอไปสาธิตโปรแกรมจริงบน Terminal นะครับ เราจะเริ่มจากรัน Unit Test 8 เคส จากนั้นจะลองตั้ง Limit Order ให้เห็นการล็อกเงิน กดยกเลิกคืนเงิน ลองซื้อแบบ Market Order แล้วเปิดโหมด Bull Market เพื่อดูกราฟแท่งเทียนสด ก่อนจะปิดทำกำไรและเปิดไฟล์ Audit Log ให้อาจารย์ดูครับ
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 12 ==================== -->
+      <section class="slide-wrapper" data-title="สรุป ปัญหาที่พบ และต่อยอด">
+        <article class="slide">
+          <div>
+            <div class="slide-header">
+              <div>
+                <div class="slide-kicker">11 // Conclusion, Challenges &amp; Future Work</div>
+                <h2 class="slide-title">สรุปผล อุปสรรคที่แก้ไข และแนวทางพัฒนาต่อยอด</h2>
+              </div>
+              <span class="slide-tag">Thank You &amp; Q&amp;A</span>
+            </div>
+
+            <div class="slide-body">
+              <div class="grid-3">
+                <div class="card card-green">
+                  <h3>✅ สรุปความสำเร็จ</h3>
+                  <ul class="clean-list">
+                    <li>สร้างระบบจำลอง LOB &amp; Matching Engine ด้วย Pure C99 สำเร็จครบทุกฟีเจอร์</li>
+                    <li>ใช้งานได้จริงแบบออฟไลน์ทั้ง Windows / Linux / macOS</li>
+                    <li>ผ่าน Unit Test 8/8 และ Zero Memory Leak 100%</li>
+                  </ul>
+                </div>
+
+                <div class="card card-amber">
+                  <h3>🛠️ ปัญหาที่พบและวิธีแก้</h3>
+                  <ul class="clean-list">
+                    <li><strong>Floating-Point Precision:</strong> ใช้ <code>fabs(a - b) &lt; 1e-4</code> เทียบระดับราคาแทน <code>==</code></li>
+                    <li><strong>Cross-Platform Build:</strong> ปรับ <code>Makefile</code> ตรวจจับ OS + ทำ <code>build.bat</code> / <code>test.bat</code></li>
+                    <li><strong>Memory Growth:</strong> เพิ่มระบบ Pruning ลบบอทชั้นเก่าและ <code>free()</code> ทุกโหนดตอนจบ</li>
+                  </ul>
+                </div>
+
+                <div class="card card-cyan">
+                  <h3>🚀 แนวทางพัฒนาต่อยอด</h3>
+                  <ul class="clean-list">
+                    <li><strong>Hash Table Indexing:</strong> เพิ่มความเร็วการค้นหา/ยกเลิก Order จาก <code>O(N)</code> เป็น <code>O(1)</code></li>
+                    <li><strong>Multi-Asset &amp; Order Types:</strong> รองรับหลายเหรียญและคำสั่ง Stop-Loss / Take-Profit</li>
+                    <li><strong>Historical Replay:</strong> นำเข้าข้อมูลราคาจริงแบบ CSV มาเล่นย้อนหลังได้</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="card" style="text-align:center; padding:22px; background:linear-gradient(135deg, rgba(56,189,248,0.12), rgba(34,197,94,0.10)); border-color:var(--cyan);">
+                <h2 style="margin:0 0 6px; font-size:30px; color:#ffffff;">ขอบคุณครับ / ค่ะ — Q&amp;A</h2>
+                <p style="margin:0; font-size:15px; color:var(--text-soft);">
+                  พร้อมตอบคำถามเชิงเทคนิค (Data Structures, Pointers, Memory Management และกลไก Matching Engine)
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>C-Exchange // CPE101 Computer Programming (KMUTT)</span>
+            <span>Slide 12 / 12</span>
+          </div>
+        </article>
+
+        <div class="notes-box">
+          <div class="notes-header"><span>🎤 บทพูดแนะนำ (Slide 12 — ประมาณ 45 วินาที)</span></div>
+          โดยสรุป โครงงาน C-Exchange ทำให้เราได้ฝึกการเขียนโปรแกรมเชิงระบบด้วยภาษา C จริงๆ ตั้งแต่การออกแบบ Pointer, แก้ปัญหาทศนิยม Floating-point และการจัดการหน่วยความจำไม่ให้รั่วไหลครับ ในอนาคตสามารถต่อยอดเพิ่ม Hash Table เพื่อให้การยกเลิกออเดอร์เร็วขึ้นเป็น O(1) หรือรองรับคำสั่ง Stop-Loss ได้ครับ กลุ่มของเราขอจบการนำเสนอเพียงเท่านี้ ขอบคุณครับ/ค่ะ หากอาจารย์มีคำถามสามารถสอบถามได้เลยครับ
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===== Bottom Navigation Bar ===== -->
+  <nav class="bottom-nav" aria-label="Slide Navigation">
+    <button class="btn" id="btnPrev">← ก่อนหน้า</button>
+    <div class="nav-dots" id="navDots"></div>
+    <button class="btn" id="btnNext">ถัดไป →</button>
+  </nav>
+
+  <!-- ===== Toast Feedback ===== -->
+  <div class="toast" id="toast">คัดลอกข้อความเรียบร้อยแล้ว!</div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide-wrapper'));
+      const tocList = document.getElementById('tocList');
+      const navDots = document.getElementById('navDots');
+      const slideCounter = document.getElementById('slideCounter');
+      const progressFill = document.getElementById('progressFill');
+
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnSidebar = document.getElementById('btnSidebar');
+      const btnViewAll = document.getElementById('btnViewAll');
+      const btnNotes = document.getElementById('btnNotes');
+      const btnCopySlide = document.getElementById('btnCopySlide');
+      const btnCopyAll = document.getElementById('btnCopyAll');
+      const btnPrint = document.getElementById('btnPrint');
+      const sidebar = document.getElementById('sidebar');
+      const toast = document.getElementById('toast');
+
+      let currentIndex = 0;
+      let toastTimer = null;
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      // Build TOC & Nav Dots
+      slides.forEach((wrapper, idx) => {
+        const title = wrapper.getAttribute('data-title') || `Slide ${idx + 1}`;
+        const numStr = String(idx + 1).padStart(2, '0');
+
+        const tocBtn = document.createElement('button');
+        tocBtn.className = 'toc-item';
+        tocBtn.innerHTML = `<span class="toc-num">${numStr}</span><span>${title}</span>`;
+        tocBtn.addEventListener('click', () => {
+          goToSlide(idx);
+          if (document.body.classList.contains('view-all')) {
+            wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+        tocList.appendChild(tocBtn);
+
+        const dot = document.createElement('button');
+        dot.className = 'nav-dot';
+        dot.title = `${numStr}: ${title}`;
+        dot.addEventListener('click', () => goToSlide(idx));
+        navDots.appendChild(dot);
+      });
+
+      const tocButtons = Array.from(tocList.querySelectorAll('.toc-item'));
+      const dotButtons = Array.from(navDots.querySelectorAll('.nav-dot'));
+
+      function goToSlide(index) {
+        if (index < 0 || index >= slides.length) return;
+        currentIndex = index;
+
+        slides.forEach((s, i) => s.classList.toggle('active', i === currentIndex));
+        tocButtons.forEach((b, i) => b.classList.toggle('active', i === currentIndex));
+        dotButtons.forEach((d, i) => d.classList.toggle('active', i === currentIndex));
+
+        slideCounter.textContent = `${currentIndex + 1} / ${slides.length}`;
+        progressFill.style.width = `${((currentIndex + 1) / slides.length) * 100}%`;
+
+        btnPrev.disabled = currentIndex === 0;
+        btnNext.disabled = currentIndex === slides.length - 1;
+
+        if (!document.body.classList.contains('view-all')) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+
+      function extractSlideText(wrapper, index) {
+        const title = wrapper.getAttribute('data-title') || `Slide ${index + 1}`;
+        const slideEl = wrapper.querySelector('.slide');
+        const notesEl = wrapper.querySelector('.notes-box');
+        const slideText = slideEl ? slideEl.innerText.trim() : '';
+        const notesText = notesEl ? notesEl.innerText.trim() : '';
+        return `================ SLIDE ${index + 1}: ${title} ================\n${slideText}\n\n--- ${notesText}\n`;
+      }
+
+      async function copyText(text, successMsg) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          showToast(successMsg);
+        } catch (err) {
+          showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาลากคลุมดำแล้วกด Ctrl+C');
+        }
+      }
+
+      btnPrev.addEventListener('click', () => goToSlide(currentIndex - 1));
+      btnNext.addEventListener('click', () => goToSlide(currentIndex + 1));
+
+      btnSidebar.addEventListener('click', () => {
+        sidebar.classList.toggle('hidden');
+      });
+
+      btnViewAll.addEventListener('click', () => {
+        const isAll = document.body.classList.toggle('view-all');
+        btnViewAll.classList.toggle('active', isAll);
+        btnViewAll.textContent = isAll ? '🖥️ โหมดทีละสไลด์' : '📜 ดูทุกสไลด์';
+        if (!isAll) {
+          goToSlide(currentIndex);
+        }
+      });
+
+      btnNotes.addEventListener('click', () => {
+        const showing = document.body.classList.toggle('show-notes');
+        btnNotes.classList.toggle('active', showing);
+      });
+
+      btnCopySlide.addEventListener('click', () => {
+        const text = extractSlideText(slides[currentIndex], currentIndex);
+        copyText(text, `📋 คัดลอกข้อความสไลด์ที่ ${currentIndex + 1} เรียบร้อยแล้ว!`);
+      });
+
+      btnCopyAll.addEventListener('click', () => {
+        const allText = slides.map((w, i) => extractSlideText(w, i)).join('\n\n');
+        copyText(allText, `📦 คัดลอกข้อความทั้งหมด ${slides.length} สไลด์เรียบร้อยแล้ว!`);
+      });
+
+      btnPrint.addEventListener('click', () => window.print());
+
+      // Keyboard navigation (respects active text selection)
+      document.addEventListener('keydown', (e) => {
+        if (document.body.classList.contains('view-all')) return;
+        const selection = window.getSelection();
+        if (selection && selection.toString().length > 0) return;
+
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+          e.preventDefault();
+          goToSlide(currentIndex + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          goToSlide(currentIndex - 1);
+        }
+      });
+
+      goToSlide(0);
+    })();
+  </script>
+</body>
+</html>

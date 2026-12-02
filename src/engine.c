@@ -8,6 +8,18 @@ void engine_init(Engine* engine) {
     portfolio_init(&engine->client_portfolio, CLIENT_USER_ID, DEFAULT_CASH, DEFAULT_ASSET);
 
     engine->trade_history_count = 0;
+    engine->candle_count = 1;
+    engine->current_tick = 0;
+    engine->candle_history[0].tick_id = 0;
+    engine->candle_history[0].open = DEFAULT_PRICE;
+    engine->candle_history[0].high = DEFAULT_PRICE;
+    engine->candle_history[0].low = DEFAULT_PRICE;
+    engine->candle_history[0].close = DEFAULT_PRICE;
+    engine->candle_history[0].volume = 0.0;
+
+    engine->client_history_count = 0;
+    engine->next_history_id = 1;
+
     engine->next_order_id = 1;
     engine->next_trade_id = 1;
 
@@ -42,6 +54,35 @@ static void engine_record_trade(Engine* engine, const Trade* trade) {
 
     /* Append to persistent transaction log */
     storage_append_trade(trade, PATH_TRADE_LOG);
+}
+
+static void engine_record_client_history(Engine* engine, int order_id, HistoryEventType event_type,
+                                         OrderSide side, OrderType order_type,
+                                         double price, double quantity, double realized_pnl) {
+    if (!engine) return;
+
+    ClientHistoryEntry entry;
+    entry.record_id = engine->next_history_id++;
+    entry.order_id = order_id;
+    entry.event_type = event_type;
+    entry.side = side;
+    entry.order_type = order_type;
+    entry.price = price;
+    entry.quantity = quantity;
+    entry.total_usd = price * quantity;
+    entry.realized_pnl = realized_pnl;
+    entry.timestamp = time(NULL);
+
+    if (engine->client_history_count < MAX_CLIENT_HISTORY) {
+        engine->client_history[engine->client_history_count++] = entry;
+    } else {
+        for (int i = 0; i < MAX_CLIENT_HISTORY - 1; i++) {
+            engine->client_history[i] = engine->client_history[i + 1];
+        }
+        engine->client_history[MAX_CLIENT_HISTORY - 1] = entry;
+    }
+
+    storage_append_client_history(&entry, PATH_USER_HISTORY);
 }
 
 bool engine_submit_order(Engine* engine, int user_id, OrderSide side, OrderType type,
@@ -133,6 +174,21 @@ bool engine_submit_order(Engine* engine, int user_id, OrderSide side, OrderType 
         if (match_price < engine->session_low) engine->session_low = match_price;
         engine->total_session_volume += match_qty;
 
+        /* Update Current OHLCV Candle */
+        if (engine->candle_count > 0) {
+            Candle* c = &engine->candle_history[engine->candle_count - 1];
+            if (c->volume <= 1e-9 && engine->current_tick == 0) {
+                /* First trade on initial baseline candle */
+                c->open = match_price;
+                c->high = match_price;
+                c->low = match_price;
+            }
+            if (match_price > c->high) c->high = match_price;
+            if (match_price < c->low) c->low = match_price;
+            c->close = match_price;
+            c->volume += match_qty;
+        }
+
         /* Update Portfolios */
         int buyer_id = (side == SIDE_BUY) ? user_id : maker->user_id;
         int seller_id = (side == SIDE_SELL) ? user_id : maker->user_id;
@@ -143,10 +199,17 @@ bool engine_submit_order(Engine* engine, int user_id, OrderSide side, OrderType 
                 double locked_cost = match_qty * maker->price;
                 engine->client_portfolio.locked_cash -= locked_cost;
                 portfolio_on_trade(&engine->client_portfolio, SIDE_BUY, match_price, match_qty);
+                engine_record_client_history(engine, maker->id, EVENT_BUY_FILLED,
+                                             SIDE_BUY, maker->type, match_price, match_qty, 0.0);
             } else {
                 /* Maker client had locked asset */
+                double trade_pnl = (engine->client_portfolio.avg_buy_price > 0.0)
+                                   ? (match_price - engine->client_portfolio.avg_buy_price) * match_qty
+                                   : 0.0;
                 engine->client_portfolio.locked_asset -= match_qty;
                 portfolio_on_trade(&engine->client_portfolio, SIDE_SELL, match_price, match_qty);
+                engine_record_client_history(engine, maker->id, EVENT_SELL_FILLED,
+                                             SIDE_SELL, maker->type, match_price, match_qty, trade_pnl);
             }
         }
 
@@ -155,9 +218,16 @@ bool engine_submit_order(Engine* engine, int user_id, OrderSide side, OrderType 
                 double trade_cost = match_qty * match_price;
                 engine->client_portfolio.cash_balance -= trade_cost;
                 portfolio_on_trade(&engine->client_portfolio, SIDE_BUY, match_price, match_qty);
+                engine_record_client_history(engine, taker->id, EVENT_BUY_FILLED,
+                                             SIDE_BUY, taker->type, match_price, match_qty, 0.0);
             } else {
+                double trade_pnl = (engine->client_portfolio.avg_buy_price > 0.0)
+                                   ? (match_price - engine->client_portfolio.avg_buy_price) * match_qty
+                                   : 0.0;
                 engine->client_portfolio.asset_balance -= match_qty;
                 portfolio_on_trade(&engine->client_portfolio, SIDE_SELL, match_price, match_qty);
+                engine_record_client_history(engine, taker->id, EVENT_SELL_FILLED,
+                                             SIDE_SELL, taker->type, match_price, match_qty, trade_pnl);
             }
         }
 
@@ -192,13 +262,16 @@ bool engine_submit_order(Engine* engine, int user_id, OrderSide side, OrderType 
     if (order_remaining_qty(taker) > 1e-8) {
         if (type == ORDER_LIMIT) {
             /* Rest of Limit order is added to the Order Book */
+            double rem = order_remaining_qty(taker);
             if (user_id == CLIENT_USER_ID) {
-                portfolio_lock_funds(&engine->client_portfolio, side, price, order_remaining_qty(taker));
+                portfolio_lock_funds(&engine->client_portfolio, side, price, rem);
+                engine_record_client_history(engine, order_id, EVENT_LIMIT_PLACED,
+                                             side, ORDER_LIMIT, price, rem, 0.0);
             }
             orderbook_add_order(&engine->book, taker);
             snprintf(engine->status_message, sizeof(engine->status_message),
                      "Limit Order #%d placed on book (Remaining: %.4f @ $%.2f).",
-                     order_id, order_remaining_qty(taker), price);
+                     order_id, rem, price);
         } else {
             /* Unfilled Market Order portion is cancelled */
             snprintf(engine->status_message, sizeof(engine->status_message),
@@ -231,8 +304,12 @@ bool engine_cancel_order(Engine* engine, int order_id, OrderSide side, int user_
     }
 
     double rem_qty = order_remaining_qty(ord);
+    double ord_price = ord->price;
+    OrderType ord_type = ord->type;
     if (user_id == CLIENT_USER_ID) {
-        portfolio_unlock_funds(&engine->client_portfolio, side, ord->price, rem_qty);
+        portfolio_unlock_funds(&engine->client_portfolio, side, ord_price, rem_qty);
+        engine_record_client_history(engine, order_id, EVENT_ORDER_CANCELLED,
+                                     side, ord_type, ord_price, rem_qty, 0.0);
     }
 
     orderbook_remove_order(&engine->book, ord);
@@ -247,4 +324,58 @@ const Trade* engine_get_recent_trades(const Engine* engine, int* out_count) {
     if (!engine || !out_count) return NULL;
     *out_count = engine->trade_history_count;
     return engine->trade_history;
+}
+
+void engine_begin_tick_candle(Engine* engine) {
+    if (!engine) return;
+
+    engine->current_tick++;
+
+    Candle next_candle;
+    next_candle.tick_id = engine->current_tick;
+    next_candle.open = engine->last_price;
+    next_candle.high = engine->last_price;
+    next_candle.low = engine->last_price;
+    next_candle.close = engine->last_price;
+    next_candle.volume = 0.0;
+
+    if (engine->candle_count < MAX_CANDLE_HISTORY) {
+        engine->candle_history[engine->candle_count++] = next_candle;
+    } else {
+        for (int i = 0; i < MAX_CANDLE_HISTORY - 1; i++) {
+            engine->candle_history[i] = engine->candle_history[i + 1];
+        }
+        engine->candle_history[MAX_CANDLE_HISTORY - 1] = next_candle;
+    }
+}
+
+const Candle* engine_get_candles(const Engine* engine, int* out_count) {
+    if (!engine || !out_count) return NULL;
+    *out_count = engine->candle_count;
+    return engine->candle_history;
+}
+
+const ClientHistoryEntry* engine_get_client_history(const Engine* engine, int* out_count) {
+    if (!engine || !out_count) return NULL;
+    *out_count = engine->client_history_count;
+    return engine->client_history;
+}
+
+void engine_load_client_history(Engine* engine, const char* filepath) {
+    if (!engine || !filepath) return;
+    int loaded = storage_load_client_history(engine->client_history, MAX_CLIENT_HISTORY, filepath);
+    engine->client_history_count = loaded;
+    int max_id = 0;
+    for (int i = 0; i < loaded; i++) {
+        if (engine->client_history[i].record_id > max_id) {
+            max_id = engine->client_history[i].record_id;
+        }
+    }
+    engine->next_history_id = max_id + 1;
+}
+
+void engine_clear_client_history(Engine* engine) {
+    if (!engine) return;
+    engine->client_history_count = 0;
+    engine->next_history_id = 1;
 }

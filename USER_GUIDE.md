@@ -9,7 +9,7 @@
 1. [บทนำและภาพรวมระบบ](#1-บทนำและภาพรวมระบบ)
 2. [การติดตั้งและคำสั่งเบื้องต้น (Quick Start)](#2-การติดตั้งและคำสั่งเบื้องต้น-quick-start)
 3. [โครงสร้างหน้าจอ Terminal Dashboard (TUI Layout)](#3-โครงสร้างหน้าจอ-terminal-dashboard-tui-layout)
-4. [คู่มือการใช้งานเมนูคำสั่งทั้ง 8 เมนู (Command Reference)](#4-คู่มือการใช้งานเมนูคำสั่งทั้ง-8-เมนู-command-reference)
+4. [คู่มือการใช้งานเมนูคำสั่งทั้ง 10 เมนู (Command Reference)](#4-คู่มือการใช้งานเมนูคำสั่งทั้ง-10-เมนู-command-reference)
 5. [สถานการณ์จำลองตลาด (Market Scenarios)](#5-สถานการณ์จำลองตลาด-market-scenarios)
 6. [แนวทางการสาธิตเพื่อนำเสนออาจารย์ (Project Defense Walkthrough)](#6-แนวทางการสาธิตเพื่อนำเสนออาจารย์-project-defense-walkthrough)
 7. [คำถามและแนวทางการตอบเชิงเทคนิค (Technical Q&A Cheat Sheet)](#7-คำถามและแนวทางการตอบเชิงเทคนิค-technical-qa-cheat-sheet)
@@ -26,13 +26,14 @@
 - บอทจำลองสภาพคล่องอัจฉริยะ 3 สภาวะตลาด (**Normal, Bull Run, Panic Dump**)
 - การบริหารความเสี่ยง ป้องกันเงินติดลบ และคำนวณกำไรขาดทุนจริง (**Realized & Unrealized P&L**)
 - หน้าจอ **Interactive TUI** รองรับทั้งแบบย่างก้าว (**Step-Tick**) และเคลื่อนไหวอัตโนมัติ (**Auto-Tick**)
+- **กราฟราคาภาษา C ล้วนใน Terminal** ทั้งแบบ **OHLC Candlestick (แท่งเทียน)**, **Closing Price Line Chart**, **Volume Bar**, เส้นต้นทุนเฉลี่ย (**Avg Entry**) และ **Mini Trend Sparkline** บนหน้า Dashboard
 - การจัดเก็บข้อมูลถาวร (**File I/O Persistence**) ทั้งแบบ Binary และ Transaction Log
 
 ---
 
 ## 2. การติดตั้งและคำสั่งเบื้องต้น (Quick Start)
 
-โปรแกรมรองรับทั้ง **Linux / macOS** และ **Windows** 100%
+โปรแกรมรองรับทั้ง **Windows** และ **Linux / macOS** 100%
 
 ---
 
@@ -40,36 +41,46 @@
 
 มี 2 วิธีหลักในการใช้งานบน Windows:
 
-#### ทางเลือกที่ 1 (แนะนำที่สุด): ใช้ WSL (Windows Subsystem for Linux) หรือ Git Bash
+#### ทางเลือกที่ 1 (แนะนำสำหรับ Windows): ใช้ Command Prompt (CMD) หรือ PowerShell (Native Windows)
+> **ข้อกำหนด:** มี GCC (MinGW-w64 / MSYS2 / w64devkit) ติดตั้งอยู่ใน `PATH`  
+> **หมายเหตุสำคัญ:** หากเปิดโปรแกรม `c-exchange.exe` ค้างไว้ ให้ปิดหน้าต่างโปรแกรมเดิมก่อนสั่งคอมไพล์ใหม่ทุกครั้ง เพื่อไม่ให้ Windows ล็อกไฟล์ `.exe`
+
+1. **คอมไพล์โปรแกรมหลัก (เลือกทำวิธีใดวิธีหนึ่ง):**
+   - **แบบง่ายสุด (รันสคริปต์อัตโนมัติ):**
+     - ใน **PowerShell**:
+       ```powershell
+       .\build.bat
+       ```
+     - ใน **Command Prompt (CMD)**:
+       ```cmd
+       build.bat
+       ```
+   - **แบบพิมพ์คำสั่ง GCC โดยตรง (ใช้ได้ทั้ง CMD และ PowerShell):**
+     ```powershell
+     gcc -Wall -Wextra -std=c99 -Iinclude src/order.c src/orderbook.c src/portfolio.c src/storage.c src/engine.c src/bot.c src/ui.c src/chart.c src/tutorial.c src/main.c -o c-exchange.exe -lm
+     ```
+2. **รันโปรแกรม:**
+   - ใน **PowerShell**: `.\c-exchange.exe`
+   - ใน **CMD**: `c-exchange.exe`
+3. **คอมไพล์และรัน Unit Test (8/8 ผ่าน 100%):**
+   - **แบบง่ายสุด:** รัน `.\test.bat` (PowerShell) หรือ `test.bat` (CMD)
+   - **แบบพิมพ์คำสั่ง GCC โดยตรง:**
+     ```powershell
+     gcc -Wall -Wextra -std=c99 -Iinclude src/order.c src/orderbook.c src/portfolio.c src/storage.c src/engine.c src/bot.c src/ui.c src/chart.c src/tutorial.c tests/test_engine.c -o run_tests.exe -lm
+     .\run_tests.exe
+     ```
+4. **กรณีมี `make` หรือ `mingw32-make` ติดตั้งอยู่:**
+   - สามารถพิมพ์ `make` หรือ `mingw32-make` ได้ทันที เพราะไฟล์ [Makefile](Makefile) ตรวจจับระบบ Windows อัตโนมัติแล้ว
+
+#### ทางเลือกที่ 2: ใช้ WSL (Windows Subsystem for Linux) หรือ Git Bash
 - หากเปิดผ่าน **WSL (Ubuntu)** หรือ **Git Bash** สามารถใช้คำสั่งเดียวกับ Linux ได้ทันที 100%:
   ```bash
   make         # คอมไพล์โปรแกรม
   make run     # รันโปรแกรม (หรือ ./c-exchange)
-  make test    # รัน Unit Test 6/6 ผ่าน 100%
+  make test    # รัน Unit Test 8/8 ผ่าน 100%
   make asan    # ตรวจสอบ Zero Memory Leak
   make clean   # ล้างไฟล์ Object
   ```
-
-#### ทางเลือกที่ 2: ใช้ Command Prompt (CMD) หรือ PowerShell (Native Windows)
-- หากมี GCC บนเครื่อง (เช่น ติดตั้งผ่าน MinGW, MSYS2, w64devkit, Code::Blocks หรือ Dev-C++):
-  1. **คอมไพล์โปรแกรม:**
-     - ดับเบิ้ลคลิกไฟล์ `build.bat` หรือพิมพ์ใน CMD:
-       ```cmd
-       gcc -Wall -Wextra -std=c99 -Iinclude src\*.c -o c-exchange.exe -lm
-       ```
-  2. **รันโปรแกรม:**
-     ```cmd
-     c-exchange.exe
-     ```
-     *(หรือพิมพ์ `.\c-exchange.exe` ใน PowerShell)*
-  3. **รัน Unit Test:**
-     - ดับเบิ้ลคลิกไฟล์ `test.bat` หรือพิมพ์ใน CMD:
-       ```cmd
-       gcc -Wall -Wextra -std=c99 -Iinclude src\order.c src\orderbook.c src\portfolio.c src\storage.c src\engine.c src\bot.c src\ui.c tests\test_engine.c -o run_tests.exe -lm
-       run_tests.exe
-       ```
-  4. **กรณีมี `make` หรือ `mingw32-make` ติดตั้งอยู่:**
-     - สามารถพิมพ์ `make` หรือ `mingw32-make` ได้ทันที เพราะไฟล์ [Makefile](file:///home/namelaptop/Desktop/C/CPE101_Project/C-exchange/Makefile) ได้รับการปรับแต่งให้ตรวจจับระบบ Windows อัตโนมัติแล้ว
 
 ---
 
@@ -84,7 +95,7 @@ make run
 # หรือรันผ่านไฟล์ไบนารีโดยตรง:
 ./c-exchange
 
-# 3. รันชุดทดสอบความถูกต้องของระบบ (Automated Unit Tests 6/6 ผ่าน 100%)
+# 3. รันชุดทดสอบความถูกต้องของระบบ (Automated Unit Tests 8/8 ผ่าน 100%)
 make test
 
 # 4. ทดสอบความปลอดภัยของหน่วยความจำ (Zero Memory Leak Check ผ่าน AddressSanitizer)
@@ -106,6 +117,7 @@ make clean
 +-----------------------------------------------------------------------------------------------------+
 | TICKER: BTC/USD | LAST: $50053.99 | HIGH: $50053.99 | LOW: $50000.00 | VOL: 0.31 BTC | SPREAD: $38.94|
 | SCENARIO: NORMAL (Balanced Random Walk)                                                             |
+| TREND (10 ticks): [_-=+*^++^=                              ]  CHG: $+53.99 (+0.11%)                 |
 +---------------------------------------------------+-------------------------------------------------+
 |             ORDER BOOK DEPTH (LOB)                |            RECENT MATCHED TRADES                |
 |  Side     Price ($)     Volume     Total ($)      |   Time      Side     Price ($)     Quantity     |
@@ -129,12 +141,12 @@ make clean
 +-----------------------------------------------------------------------------------------------------+
 | [1] Limit Order    [2] Market Order   [3] Cancel Order   [4] Step Tick (1x)                         |
 | [5] Auto-Tick Run  [6] Set Scenario   [7] Learning Guide [8] Save/Load Data                         |
-| [9] Trading Academy (Beginner Tutorial)                   [0] Exit                                  |
+| [9] Trading Academy  [10] Price Chart   [11] My History    [0] Exit                                 |
 +-----------------------------------------------------------------------------------------------------+
 ```
 
 ### รายละเอียดส่วนประกอบ:
-1. **Ticker Bar (แถบสถิติบนสุด):** แสดงราคาสุดท้าย (Last Price), ราคาสูงสุด/ต่ำสุดประจำรอบ (High/Low), วอลุ่มรวม (Volume), ส่วนต่างราคาซื้อ-ขาย (Spread) และสภาวะตลาดปัจจุบัน (Scenario)
+1. **Ticker Bar & Mini Trend (แถบสถิติบนสุด):** แสดงราคาสุดท้าย (Last Price), ราคาสูงสุด/ต่ำสุดประจำรอบ (High/Low), วอลุ่มรวม (Volume), ส่วนต่างราคาซื้อ-ขาย (Spread), สภาวะตลาดปัจจุบัน (Scenario) และกราฟเส้นจิ๋ว **TREND Sparkline** พร้อม `%` การเปลี่ยนแปลงราคา
 2. **Order Book Depth (คอลัมน์ซ้าย):** 
    - ฝั่งขาย (Asks สีแดง): แสดงราคาสูงลงมาหาราคาต่ำสุด (Best Ask)
    - เส้น Spread: แสดงส่วนต่างราคาที่ดีที่สุดระหว่างสองฝั่ง
@@ -151,9 +163,13 @@ make clean
 
 ---
 
-## 4. คู่มือการใช้งานเมนูคำสั่งทั้ง 8 เมนู (Command Reference)
+## 4. คู่มือการใช้งานเมนูคำสั่งทั้ง 10 เมนู (Command Reference)
 
-### `[1] Place Limit Order` (ส่งคำสั่งซื้อขายแบบจำกัดราคา)
+### `[1] Place Limit Order` (ส่งคำสั่งซื้อขายแบบจำกัดราคา + ตัวช่วยแนะนำราคา)
+- **ตัวช่วยแนะนำราคา (Price Assistant):** ก่อนให้กรอกราคา ระบบจะแสดงราคาตลาดปัจจุบัน (`Best Bid / Best Ask / Last`) พร้อมแนะนำช่วงราคาให้ตัดสินใจง่ายขึ้น:
+  - **ฝั่งซื้อ (BUY):** แนะนำราคา `[PROFIT / DIP BUY]` (รอซื้อถูกกว่าตลาด -1%), `[NORMAL / QUEUE]` (ราคาคิว Best Bid), `[INSTANT FILL]` (เคาะซื้อทันทีที่ Best Ask) และเตือนราคา `[LOSS / OVERPAY]` ที่แพงกว่าตลาด
+  - **ฝั่งขาย (SELL):** เทียบกับต้นทุนเฉลี่ย (`Avg Entry`) ของคุณ แล้วแสดงราคา `[PROFIT (+2%)]`, `[NORMAL (Market)]`, `[INSTANT (Now)]`, `[BREAK-EVEN (0%)]` และ `[LOSS (-2%)]` พร้อมประมาณการกำไร/ขาดทุนเป็นดอลลาร์จริง
+  - หลังกรอกราคาเองแล้ว ระบบยังคำนวณจำนวน BTC สูงสุดที่ซื้อได้ และสรุปผลกำไร/ขาดทุนต่อเหรียญให้อีกครั้งก่อนกรอกจำนวน
 - **การทำงาน:** กำหนดราคาและจำนวนเหรียญที่ต้องการเทรด
   - หากราคาตรงกับฝั่งตรงข้ามในกระดาน ระบบจะจับคู่ทันที (**Taker**)
   - หากราคายังไม่ถึง ระบบจะนำ Order ไปเข้าคิวรอใน Order Book ตามลำดับเวลา (**Maker**)
@@ -161,7 +177,8 @@ make clean
   - หากสั่ง BUY ระบบจะย้ายเงินจาก `Available Cash` ไปเป็น `Locked Cash`
   - หากสั่ง SELL ระบบจะย้ายเหรียญจาก `Available BTC` ไปเป็น `Locked BTC`
 
-### `[2] Place Market Order` (ส่งคำสั่งซื้อขายทันทีที่ราคาตลาด)
+### `[2] Place Market Order` (ส่งคำสั่งซื้อขายทันทีที่ราคาตลาด + ตัวช่วยคำนวณผลลัพธ์)
+- **ตัวช่วย Market Order Assistant:** แสดงราคาคาดว่าจะได้รับทันที (`Best Ask` สำหรับซื้อ / `Best Bid` สำหรับขาย), จำนวนสูงสุดที่ซื้อได้ และหากเป็นฝั่งขายจะคำนวณล่วงหน้าให้เห็นทันทีว่าการขายตอนนี้จะได้ **PROFIT** หรือ **LOSS** กี่เปอร์เซ็นต์/กี่ดอลลาร์
 - **การทำงาน:** สั่งซื้อหรือขายทันทีที่ราคาที่ดีที่สุดบนกระดาน โดยไม่ต้องระบุราคา
 - **การเกิด Slippage:** หากจำนวนที่สั่งซื้อมากกว่าปริมาณที่ Best Price มีรองรับ ระบบจะกวาดซื้อข้ามไปยัง Price Level ถัดไปทันที ทำให้ได้ราคาเฉลี่ยที่สูงขึ้นหรือต่ำลงตามสภาพคล่อง
 
@@ -180,9 +197,10 @@ make clean
 
 ### `[6] Set Scenario` (ปรับเปลี่ยนสภาวะตลาด)
 - ปรับเปลี่ยนพฤติกรรมของบอทเพื่อศึกษาผลกระทบต่อราคา:
-  1. **Normal Market:** ตลาดสมดุล วิ่งแบบ Random Walk (+/-0.2%)
-  2. **Bull Market:** ตลาดกระทิง บอทเน้นเคาะขวา (Market Buy 85%) ราคาวิ่งขึ้นต่อเนื่อง
-  3. **Panic Dump:** ตลาดเทขายตื่นตระหนก บอทเทขายรุนแรง (Market Sell 85%) เกิด Slippage สูง
+  1. **Realistic Market (ค่าเริ่มต้น / แนะนำ):** ตลาดเติบโตสมจริงที่มีแนวโน้มเพิ่มมูลค่าระยะยาวแบบคลื่นธรรมชาติ (**Uptrend / Pullback / Sideways / Downtrend / Bounce**) อิงตามเส้นค่าเฉลี่ยเคลื่อนที่ (EMA) พร้อมข้อความ **INSIGHT** อธิบายจังหวะตลาดบนหน้า Dashboard และกราฟ + โอกาสเกิด Rare Whale Shock (5%) เหมาะที่สุดสำหรับการฝึกอ่านกราฟ จับจังหวะซื้อเมื่อย่อตัว (Dip Buy) และขายทำกำไร
+  2. **Normal Market:** ตลาดสมดุล วิ่งแบบ Random Walk (`±0.55%`) ไม่มีทิศทางชัดเจน
+  3. **Bull Market:** ตลาดกระทิง บอทเน้นเคาะขวา (Market Buy 85%) ราคาวิ่งขึ้นต่อเนื่อง
+  4. **Panic Dump:** ตลาดเทขายตื่นตระหนก บอทเทขายรุนแรง (Market Sell 85%) เกิด Slippage สูง
 
 ### `[7] Learning Guide` (หน้าต่างทฤษฎีการเงินและวิทยาการคอมพิวเตอร์)
 - แสดงคำอธิบายกลไกตลาดและโครงสร้างข้อมูลในภาษา C เหมาะสำหรับศึกษาทำความเข้าใจก่อนนำเสนอ
@@ -203,6 +221,36 @@ make clean
   - เมื่อผ่านครบทุกด่าน จะได้รับ **Graduation Certificate** แสดงกำไรสุทธิและสถิติการเรียนรู้
   - ทำงานบน Sandbox Engine แยกอิสระ จึงไม่กระทบต่อพอร์ตการเทรดปกติของผู้ใช้
 
+### `[10] Price Chart (Live)` (กราฟราคาสดใน Terminal)
+- **การทำงาน:** แสดงกราฟราคาภาษา C ล้วนแบบเต็มหน้าจอจากประวัติ OHLCV Candle (เก็บข้อมูลย้อนหลังสูงสุด 60 Ticks และแสดงผลบนหน้าจอได้ครั้งละ 40 Ticks ล่าสุด)
+- **รองรับ 2 โหมดการแสดงผล:**
+  1. **OHLC Candlestick Chart (กราฟแท่งเทียน):** แสดงแท่งเทียนสีเขียว (`#` ราคาปิดสูงกว่าเปิด), สีแดง (`#` ราคาปิดต่ำกว่าเปิด), สีเหลือง (`-` ราคาคงที่) พร้อมไส้เทียน (`|`) บอกราคาสูงสุด-ต่ำสุดในรอบนั้น
+  2. **Closing Price Line Chart (กราฟเส้นราคาปิด):** แสดงจุดราคาปิด (`*`) พร้อมเส้นเชื่อมแนวตั้ง (`|`) และเงาพื้นที่ด้านล่าง (`.`)
+- **องค์ประกอบเสริมบนกราฟ:**
+  - **Volume Sub-Chart:** กราฟแท่งปริมาณการซื้อขาย BTC ด้านล่างของแต่ละ Tick
+  - **เส้นประสีฟ้า (`--- <AVG`):** หากถือ BTC อยู่ ระบบจะขีดเส้นบอกระดับราคาต้นทุนเฉลี่ย (`Avg Entry`) ให้เห็นชัดเจนว่าตอนนี้ราคาตลาดอยู่สูงกว่า (กำไร) หรือต่ำกว่า (ขาดทุน) ต้นทุนของเรา
+- **คำสั่งภายในหน้ากราฟ:**
+  - `[1]` สลับโหมดกราฟ (Candlestick <-> Line)
+  - `[2]` เดินตลาดเพิ่ม 1 Tick แบบสด
+  - `[3]` เล่นแอนิเมชันตลาดเพิ่ม 10 Ticks ต่อเนื่องบนกราฟ
+  - `[4]` เปลี่ยนสภาวะตลาด (Normal / Bull / Panic Dump)
+  - `[0]` กลับสู่หน้า Dashboard หลัก
+
+### `[11] My History` (ประวัติการซื้อ/ขาย, ตั้งราคารอ, และยกเลิกออเดอร์ส่วนตัว)
+- **การทำงาน:** แสดงประวัติเฉพาะรายการของคุณเอง (แยกออกจากรายการบอท) พร้อมบันทึกถาวรลงไฟล์ `data/user_history.log` และโหลดกลับมาอัตโนมัติเมื่อเปิดโปรแกรมใหม่
+- **เหตุการณ์ที่บันทึกอัตโนมัติครบทั้ง 4 ประเภท:**
+  1. **`BUY FILLED`** (สีเขียว) — ซื้อ BTC สำเร็จ (ทั้ง Market และ Limit)
+  2. **`SELL FILLED`** (สีฟ้า) — ขาย BTC สำเร็จ พร้อมแสดงกำไร/ขาดทุน (`Realized P&L`) ของรอบนั้น
+  3. **`LIMIT BUY / LIMIT SELL`** (สีเหลือง) — ตั้งราคารอซื้อ/รอขายไว้บนกระดาน
+  4. **`CANCEL BUY / CANCEL SELL`** (สีแดง) — ยกเลิกออเดอร์ที่ตั้งรอไว้
+- **คำสั่งกรองข้อมูลในหน้าประวัติ:**
+  - `[1]` ดูทั้งหมด (`All Events`)
+  - `[2]` ดูเฉพาะรายการซื้อ/ขายที่จับคู่สำเร็จ (`Buys/Sells Filled`)
+  - `[3]` ดูเฉพาะรายการตั้งราคารอซื้อ/ขาย (`Limits Placed`)
+  - `[4]` ดูเฉพาะรายการยกเลิกออเดอร์ (`Cancelled`)
+  - `[5]` ล้างประวัติส่วนตัวทั้งหมด
+  - `[0]` กลับสู่หน้า Dashboard หลัก
+
 ### `[0] Exit` (บันทึกข้อมูลและออกจากโปรแกรม)
 - บันทึกสถานะพอร์ตโฟลิโอลงดิสก์อัตโนมัติ และเรียกฟังก์ชัน `engine_cleanup()` เพื่อ `free()` หน่วยความจำของทุกโหนดทั้งหมด ไม่ให้เกิด Memory Leak
 
@@ -212,9 +260,14 @@ make clean
 
 | Scenario | ตรรกะของบอท | อัตราส่วน Buy/Sell | ลักษณะของ Order Book |
 | :--- | :--- | :---: | :--- |
-| **Normal Market** | สุ่มวางสภาพคล่องทั้งสองฝั่งสมดุล | 50% / 50% | Spread แคบ ราคาแกว่งในกรอบ |
-| **Bull Market** | วาง Bid สูงขึ้น ส่ง Market Buy ขนาดใหญ่ | 85% Buy | ฝั่ง Ask ถูกกวาดเรียบ ราคาทะยานขึ้น |
-| **Panic Dump** | เทขายตัดหน้า วาง Ask กดราคาลง | 85% Sell | ฝั่ง Bid รับไม่ไหว ราคารูดลง เกิด Slippage กว้าง |
+| **Realistic Market** *(ค่าเริ่มต้น)* | ตลาดเติบโตระยะยาวแบบคลื่นธรรมชาติ (Uptrend ยาวกว่า Pullback/Downtrend + Oversold Bounce เด้งรับไวตาม EMA) | เปลี่ยนตามคลื่น (25%–82%) | ราคาทยอยเพิ่มมูลค่าแบบ Higher High / Higher Low มีจังหวะย่อตัวให้ฝึกซื้อและแสดงคำอธิบาย INSIGHT ตลอดเวลา |
+| **Normal Market** | สุ่มวางสภาพคล่องทั้งสองฝั่งสมดุล (`±0.55%`) + โอกาสเกิด Rare Whale Shock (5%) | 50% / 50% | Spread แคบ ราคาแกว่งมีชีวิตชีวาและมีโอกาสพุ่ง/ดิ่งแรงเป็นบางรอบ |
+| **Bull Market** | วาง Bid สูงขึ้น ส่ง Market Buy ขนาดใหญ่ (`+0.4%` ถึง `+1.5%`) | 85% Buy | ฝั่ง Ask ถูกกวาดเรียบ ราคาทะยานขึ้น (มีโอกาสเกิด Mega Whale Pump) |
+| **Panic Dump** | เทขายตัดหน้า วาง Ask กดราคาลง (`-0.4%` ถึง `-1.6%`) | 85% Sell | ฝั่ง Bid รับไม่ไหว ราคารูดลง เกิด Slippage กว้าง (มีโอกาสเกิด Flash Crash) |
+
+> **เหตุการณ์ผันผวนหายาก (Fat-Tail / Jump-Diffusion Shocks):** ในทุก Tick มีโอกาสเล็กน้อย (รวม 5%) ที่จะเกิดการเหวี่ยงตัวของราคาอย่างรุนแรงคล้ายตลาดคริปโตจริง:
+> - **โอกาส 3.5% (`[WHALE BUY SPIKE]` / `[WHALE DUMP]`):** ราคาพุ่งหรือร่วงแรง `±2.0%` ถึง `±4.0%` ในรอบเดียว พร้อมออเดอร์วาฬกวาด Order Book
+> - **โอกาส 1.5% (`[MEGA WHALE PUMP]` / `[FLASH CRASH]`):** เหตุการณ์หายากระดับ Black Swan ราคาเหวี่ยงแรง `±4.5%` ถึง `±8.5%` ในรอบเดียว!
 
 ---
 
@@ -225,6 +278,9 @@ make clean
 ### สเต็ปที่ 1: แสดงสถาปัตยกรรมและการคอมไพล์ที่สะอาด
 1. เปิด Terminal และรันคำสั่ง:
    ```bash
+   # บน Windows PowerShell:
+   .\build.bat
+   # หรือบน Linux / macOS / WSL:
    make clean
    make
    ```
@@ -233,10 +289,11 @@ make clean
 ### สเต็ปที่ 2: รันการทดสอบ Unit Test และความปลอดภัยหน่วยความจำ
 1. รันคำสั่งทดสอบ Unit Test:
    ```bash
-   make test
+   .\test.bat       # บน Windows PowerShell (หรือ test.bat ใน CMD)
+   make test        # บน Linux / macOS / WSL
    ```
-   *ชี้ให้อาจารย์เห็นว่า Unit Test ผ่านทั้ง 6 การทดสอบ (Order, FIFO Queue, Matching, Slippage, Cancel, Persistence)*
-2. รันคำสั่งตรวจสอบ Memory Safety:
+   *ชี้ให้อาจารย์เห็นว่า Unit Test ผ่านครบทั้ง 7 การทดสอบ (Order, FIFO Queue, Matching, Slippage, Cancel, Persistence, Candle/Chart Tracking)*
+2. รันคำสั่งตรวจสอบ Memory Safety (บน Linux / WSL / macOS):
    ```bash
    make asan
    ```
@@ -245,7 +302,8 @@ make clean
 ### สเต็ปที่ 3: เปิดโปรแกรมและสาธิตการทำงานจริง
 1. สั่งรันโปรแกรม:
    ```bash
-   make run
+   .\c-exchange.exe  # บน Windows PowerShell (หรือ c-exchange.exe ใน CMD)
+   make run          # บน Linux / macOS / WSL
    ```
 2. **สาธิตการวาง Limit Order (Maker):**
    - กด `1` เลือก BUY ราคาต่ำกว่าตลาด เช่น `$48,000.00` จำนวน `0.05 BTC`
@@ -257,16 +315,16 @@ make clean
    - สังเกตราคา Best Ask ปัจจุบัน (เช่น $50,050.00)
    - กด `2` สั่ง Market Buy จำนวน `0.05 BTC`
    - ชี้ให้อาจารย์ดูที่คอลัมน์ขวา `RECENT MATCHED TRADES` ว่ามีรายการ Trade เกิดขึ้นทันที และยอด BTC ในพอร์ตเพิ่มขึ้น ต้นทุนเฉลี่ย (Avg Entry) ถูกคำนวณทันที
-5. **สาธิตตลาด Bull Run ด้วย Auto-Tick:**
+5. **สาธิตตลาด Bull Run และกราฟราคาสด (Price Chart):**
    - กด `6` เลือกสภาวะ `[2] Bull Market`
-   - กด `5` รัน Auto-Tick จำนวน `10` รอบ หน่วงเวลา `150 ms`
-   - ชี้ให้อาจารย์ดูการเคลื่อนไหวของกระดานเทรดสดที่ราคาพุ่งสูงขึ้นอย่างมีชีวิตชีวา
+   - กด `5` รัน Auto-Tick จำนวน `10` รอบ หน่วงเวลา `150 ms` แล้วชี้ให้ดูแถบ `TREND` ที่ค่อย ๆ ปรับตัวขึ้น
+   - กด `10` เพื่อเปิดหน้า **Live Price Chart** ชี้ให้อาจารย์ดูกราฟแท่งเทียน (OHLC), เส้นต้นทุนสีฟ้า `<AVG`, กราฟ Volume และลองกด `1` สลับเป็น Line Chart หรือกด `3` รันแอนิเมชัน +10 Ticks สดๆ
 6. **สาธิตการทำกำไร (Realized P&L):**
-   - เมื่อราคาขึ้นไปสูงกว่า Avg Entry ให้กด `2` สั่ง Market SELL เหรียญทั้งหมด
+   - เมื่อราคาขึ้นไปสูงกว่า Avg Entry ให้กลับหน้าหลักแล้วกด `2` สั่ง Market SELL เหรียญทั้งหมด
    - ชี้ให้อาจารย์ดูว่า `Realized P&L` แสดงตัวเลขสีเขียว `+$XX.XX` และ Win Rate อัปเดตเป็น `100.0%`
 7. **ปิดโปรแกรมและเปิดไฟล์ดู:**
    - กด `0` เพื่อบันทึกและออก
-   - เปิดดูไฟล์ [transactions.log](file:///home/namelaptop/Desktop/C/CPE101_Project/data/transactions.log) ให้อาจารย์ดูว่าทุกการจับคู่ถูกบันทึกเป็น Audit Trail ลงดิสก์จริง
+   - เปิดดูไฟล์ [data/transactions.log](data/transactions.log) ให้อาจารย์ดูว่าทุกการจับคู่ถูกบันทึกเป็น Audit Trail ลงดิสก์จริง
 
 ---
 
@@ -288,7 +346,7 @@ make clean
 
 #### Q4: ระบบจัดการเรื่อง Risk Management ป้องกันเงินติดลบอย่างไร?
 > **แนวคำตอบ:**  
-> มีฟังก์ชัน `portfolio_can_afford_buy()` และ `portfolio_can_afford_sell()` ใน [portfolio.c](file:///home/namelaptop/Desktop/C/CPE101_Project/src/portfolio.c) เพื่อตรวจสอบ Available Balance ก่อนส่งเข้า Engine เสมอ หากเป็น Limit Order จะมีการ Lock เงินไว้ล่วงหน้าเพื่อป้องกัน Double Spending และหากเป็น Market Order ฝั่งซื้อ ระบบจะคำนวณและจำกัดไม่ให้ซื้อเกินเงินสดที่มีอยู่ในกระเป๋าจริง
+> มีฟังก์ชัน `portfolio_can_afford_buy()` และ `portfolio_can_afford_sell()` ใน [src/portfolio.c](src/portfolio.c) เพื่อตรวจสอบ Available Balance ก่อนส่งเข้า Engine เสมอ หากเป็น Limit Order จะมีการ Lock เงินไว้ล่วงหน้าเพื่อป้องกัน Double Spending และหากเป็น Market Order ฝั่งซื้อ ระบบจะคำนวณและจำกัดไม่ให้ซื้อเกินเงินสดที่มีอยู่ในกระเป๋าจริง
 
 ---
 *เอกสารนี้จัดทำขึ้นสำหรับโปรเจกต์ CPE101 สามารถใช้เป็นเอกสารประกอบการส่งงานและเตรียมตัวสอบสัมภาษณ์ได้ทันที*

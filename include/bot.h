@@ -13,4 +13,10 @@ void bot_tick(Engine* engine, MarketScenario scenario);
 /* Helper to convert scenario enum to descriptive string */
 const char* bot_scenario_to_string(MarketScenario scenario);
 
+/* Helper to get ANSI color for current scenario / market regime */
+const char* bot_scenario_color(MarketScenario scenario);
+
+/* Helper to get a short, beginner-friendly explanation of current market phase */
+const char* bot_scenario_hint(MarketScenario scenario);
+
 #endif /* BOT_H */

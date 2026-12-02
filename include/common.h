@@ -52,6 +52,7 @@
 
 #define PATH_USER_DATA    "data/users.dat"
 #define PATH_TRADE_LOG    "data/transactions.log"
+#define PATH_USER_HISTORY "data/user_history.log"
 
 /* Order Enums */
 typedef enum {
@@ -68,7 +69,8 @@ typedef enum {
 typedef enum {
     SCENARIO_NORMAL = 0,
     SCENARIO_BULL = 1,
-    SCENARIO_PANIC_DUMP = 2
+    SCENARIO_PANIC_DUMP = 2,
+    SCENARIO_REALISTIC = 3
 } MarketScenario;
 
 /* Trade Record Struct */
@@ -83,5 +85,37 @@ typedef struct {
     double quantity;
     time_t timestamp;
 } Trade;
+
+/* OHLCV Candle Struct for Price Charting (1 Candle per Market Tick) */
+typedef struct {
+    int tick_id;
+    double open;
+    double high;
+    double low;
+    double close;
+    double volume;
+} Candle;
+
+/* Personal Client Order & Trade History Event Types */
+typedef enum {
+    EVENT_BUY_FILLED = 0,
+    EVENT_SELL_FILLED = 1,
+    EVENT_LIMIT_PLACED = 2,
+    EVENT_ORDER_CANCELLED = 3
+} HistoryEventType;
+
+/* Personal Client Activity Record */
+typedef struct {
+    int record_id;
+    int order_id;
+    HistoryEventType event_type;
+    OrderSide side;
+    OrderType order_type;
+    double price;
+    double quantity;
+    double total_usd;
+    double realized_pnl;
+    time_t timestamp;
+} ClientHistoryEntry;
 
 #endif /* COMMON_H */

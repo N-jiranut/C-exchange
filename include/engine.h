@@ -7,6 +7,8 @@
 #include "portfolio.h"
 
 #define MAX_TRADE_HISTORY 50
+#define MAX_CANDLE_HISTORY 60
+#define MAX_CLIENT_HISTORY 100
 
 /* Main Simulation & Matching Engine Struct */
 typedef struct {
@@ -15,6 +17,14 @@ typedef struct {
     
     Trade trade_history[MAX_TRADE_HISTORY];
     int trade_history_count;
+
+    Candle candle_history[MAX_CANDLE_HISTORY];
+    int candle_count;
+    int current_tick;
+
+    ClientHistoryEntry client_history[MAX_CLIENT_HISTORY];
+    int client_history_count;
+    int next_history_id;
     
     int next_order_id;
     int next_trade_id;
@@ -43,6 +53,21 @@ bool engine_cancel_order(Engine* engine, int order_id, OrderSide side, int user_
 
 /* Retrieves the recent trades array (up to count) */
 const Trade* engine_get_recent_trades(const Engine* engine, int* out_count);
+
+/* Starts a new OHLCV candle for a new market tick */
+void engine_begin_tick_candle(Engine* engine);
+
+/* Retrieves the recorded OHLCV candle history array (up to count) */
+const Candle* engine_get_candles(const Engine* engine, int* out_count);
+
+/* Retrieves the client's personal order/trade/cancel history array */
+const ClientHistoryEntry* engine_get_client_history(const Engine* engine, int* out_count);
+
+/* Loads saved personal history entries from disk into engine */
+void engine_load_client_history(Engine* engine, const char* filepath);
+
+/* Clears personal client history in memory */
+void engine_clear_client_history(Engine* engine);
 
 /* Sets system status notification */
 void engine_set_status(Engine* engine, const char* msg);

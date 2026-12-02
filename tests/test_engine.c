@@ -4,6 +4,7 @@
 #include "portfolio.h"
 #include "engine.h"
 #include "storage.h"
+#include "bot.h"
 #include <assert.h>
 
 #define TEST_ASSERT(cond, msg) \
@@ -178,6 +179,129 @@ static int test_persistence_save_load(void) {
     return 0;
 }
 
+static int test_candle_history_and_chart_tracking(void) {
+    Engine engine;
+    engine_init(&engine);
+
+    int count = 0;
+    const Candle* candles = engine_get_candles(&engine, &count);
+    TEST_ASSERT(candles != NULL && count == 1, "Initial engine should have 1 baseline candle");
+    TEST_ASSERT(fabs(candles[0].close - DEFAULT_PRICE) < 1e-4, "Baseline candle close equals DEFAULT_PRICE");
+
+    /* Start tick #1 and execute two trades at different prices */
+    engine_begin_tick_candle(&engine);
+    engine_submit_order(&engine, BOT_USER_ID, SIDE_SELL, ORDER_LIMIT, 50200.0, 0.2, NULL);
+    engine_submit_order(&engine, BOT_USER_ID, SIDE_BUY, ORDER_MARKET, 0.0, 0.1, NULL);
+    engine_submit_order(&engine, BOT_USER_ID, SIDE_BUY, ORDER_LIMIT, 49800.0, 0.2, NULL);
+    engine_submit_order(&engine, BOT_USER_ID, SIDE_SELL, ORDER_MARKET, 0.0, 0.1, NULL);
+
+    candles = engine_get_candles(&engine, &count);
+    TEST_ASSERT(count == 2, "Candle count should be 2 after 1 tick");
+    TEST_ASSERT(candles[1].tick_id == 1, "Second candle tick_id should be 1");
+    TEST_ASSERT(fabs(candles[1].high - 50200.0) < 1e-4, "Candle high should track highest trade price");
+    TEST_ASSERT(fabs(candles[1].low - 49800.0) < 1e-4, "Candle low should track lowest trade price");
+    TEST_ASSERT(fabs(candles[1].close - 49800.0) < 1e-4, "Candle close should track last trade price");
+    TEST_ASSERT(fabs(candles[1].volume - 0.2) < 1e-4, "Candle volume should sum trade quantities");
+
+    /* Verify rolling window cap (MAX_CANDLE_HISTORY) */
+    for (int i = 0; i < MAX_CANDLE_HISTORY + 15; i++) {
+        engine_begin_tick_candle(&engine);
+    }
+    candles = engine_get_candles(&engine, &count);
+    TEST_ASSERT(count == MAX_CANDLE_HISTORY, "Candle count should cap at MAX_CANDLE_HISTORY");
+    TEST_ASSERT(candles[count - 1].tick_id == engine.current_tick, "Latest candle matches current_tick");
+
+    engine_cleanup(&engine);
+    printf(ANSI_FG_BGREEN "[PASS] test_candle_history_and_chart_tracking\n" ANSI_RESET);
+    return 0;
+}
+
+static int test_client_history_tracking(void) {
+    Engine engine;
+    engine_init(&engine);
+
+    /* 1. Place resting Limit Buy -> recorded as EVENT_LIMIT_PLACED */
+    int buy_limit_id = 0;
+    engine_submit_order(&engine, CLIENT_USER_ID, SIDE_BUY, ORDER_LIMIT, 45000.0, 0.05, &buy_limit_id);
+
+    /* 2. Cancel that Limit Buy -> recorded as EVENT_ORDER_CANCELLED */
+    engine_cancel_order(&engine, buy_limit_id, SIDE_BUY, CLIENT_USER_ID);
+
+    /* 3. Bot places ask @ $50,000 for 0.05 BTC, Client buys 0.05 BTC via Market Buy -> EVENT_BUY_FILLED */
+    engine_submit_order(&engine, BOT_USER_ID, SIDE_SELL, ORDER_LIMIT, 50000.0, 0.05, NULL);
+    engine_submit_order(&engine, CLIENT_USER_ID, SIDE_BUY, ORDER_MARKET, 0.0, 0.05, NULL);
+
+    /* 4. Client places Limit Sell @ $52,000 -> EVENT_LIMIT_PLACED */
+    int sell_limit_id = 0;
+    engine_submit_order(&engine, CLIENT_USER_ID, SIDE_SELL, ORDER_LIMIT, 52000.0, 0.05, &sell_limit_id);
+
+    /* 5. Bot Market Buy fills Client's Limit Sell -> EVENT_SELL_FILLED with +$100 PnL */
+    engine_submit_order(&engine, BOT_USER_ID, SIDE_BUY, ORDER_MARKET, 0.0, 0.05, NULL);
+
+    int hcount = 0;
+    const ClientHistoryEntry* hist = engine_get_client_history(&engine, &hcount);
+    TEST_ASSERT(hist != NULL && hcount == 5, "Should record all 5 personal client history events");
+    TEST_ASSERT(hist[0].event_type == EVENT_LIMIT_PLACED && hist[0].side == SIDE_BUY, "Entry 0 is Limit Buy placed");
+    TEST_ASSERT(hist[1].event_type == EVENT_ORDER_CANCELLED && hist[1].order_id == buy_limit_id, "Entry 1 is Cancel Buy");
+    TEST_ASSERT(hist[2].event_type == EVENT_BUY_FILLED && fabs(hist[2].price - 50000.0) < 1e-4, "Entry 2 is Buy Filled");
+    TEST_ASSERT(hist[3].event_type == EVENT_LIMIT_PLACED && hist[3].side == SIDE_SELL, "Entry 3 is Limit Sell placed");
+    TEST_ASSERT(hist[4].event_type == EVENT_SELL_FILLED && fabs(hist[4].realized_pnl - 100.0) < 1e-4, "Entry 4 is Sell Filled with +$100 PnL");
+
+    /* 6. Verify disk persistence reload round-trip */
+    const char* test_hist_file = "data/test_history.log";
+    storage_clear_log(test_hist_file);
+    for (int i = 0; i < hcount; i++) {
+        TEST_ASSERT(storage_append_client_history(&hist[i], test_hist_file), "Append history entry should succeed");
+    }
+    ClientHistoryEntry reloaded[MAX_CLIENT_HISTORY];
+    int rcount = storage_load_client_history(reloaded, MAX_CLIENT_HISTORY, test_hist_file);
+    TEST_ASSERT(rcount == 5, "Reloaded history count should match 5");
+    TEST_ASSERT(reloaded[4].event_type == EVENT_SELL_FILLED && fabs(reloaded[4].realized_pnl - 100.0) < 1e-4,
+                "Reloaded Sell Filled PnL matches");
+    remove(test_hist_file);
+
+    engine_cleanup(&engine);
+    printf(ANSI_FG_BGREEN "[PASS] test_client_history_tracking\n" ANSI_RESET);
+    return 0;
+}
+
+static int test_realistic_market_growth_and_cycles(void) {
+    const int TRIALS = 10;
+    const int TICKS = 100;
+    double sum_final = 0.0;
+    int saw_up = 0, saw_down = 0;
+
+    for (int t = 0; t < TRIALS; t++) {
+        srand(2026 + t * 53);
+        Engine engine;
+        engine_init(&engine);
+        bot_init_market(&engine, DEFAULT_PRICE, 7);
+
+        double prev = engine.last_price;
+        for (int k = 0; k < TICKS; k++) {
+            bot_tick(&engine, SCENARIO_REALISTIC);
+            TEST_ASSERT(engine.last_price >= 50.0, "Price should remain positive and bounded");
+            if (engine.last_price > prev) saw_up++;
+            else if (engine.last_price < prev) saw_down++;
+            prev = engine.last_price;
+        }
+
+        TEST_ASSERT(strlen(bot_scenario_to_string(SCENARIO_REALISTIC)) > 0, "Scenario string non-empty");
+        TEST_ASSERT(strlen(bot_scenario_color(SCENARIO_REALISTIC)) > 0, "Scenario color non-empty");
+        TEST_ASSERT(strlen(bot_scenario_hint(SCENARIO_REALISTIC)) > 0, "Scenario hint non-empty");
+
+        sum_final += engine.last_price;
+        engine_cleanup(&engine);
+    }
+
+    double avg_final = sum_final / TRIALS;
+    TEST_ASSERT(avg_final > DEFAULT_PRICE * 1.05, "Realistic market should show healthy long-term appreciation");
+    TEST_ASSERT(saw_up > 0 && saw_down > 0, "Realistic market should move in both upward and downward waves");
+
+    printf(ANSI_FG_BGREEN "[PASS] test_realistic_market_growth_and_cycles (Avg 100-tick: $%.2f)\n" ANSI_RESET, avg_final);
+    return 0;
+}
+
 int main(void) {
     printf(ANSI_BOLD ANSI_FG_BCYAN "=== RUNNING C-EXCHANGE UNIT TEST SUITE ===\n" ANSI_RESET);
     int res = 0;
@@ -187,6 +311,9 @@ int main(void) {
     res |= test_engine_market_order_and_slippage();
     res |= test_cancellation_and_unlock();
     res |= test_persistence_save_load();
+    res |= test_candle_history_and_chart_tracking();
+    res |= test_client_history_tracking();
+    res |= test_realistic_market_growth_and_cycles();
 
     if (res == 0) {
         printf(ANSI_BOLD ANSI_FG_BGREEN "ALL TESTS PASSED SUCCESSFULLY! (100%%)\n" ANSI_RESET);

@@ -77,6 +77,7 @@ CPE101_Project/
 │   ├── bot.h               # บอทจำลองสภาพคล่อง (Market-Maker Bots)
 │   ├── storage.h           # จัดการ File I/O (บันทึก/อ่านไฟล์ Log และ State)
 │   ├── ui.h                # ฟังก์ชันวาด Terminal TUI และ ANSI Colors
+│   ├── chart.h             # ฟังก์ชันวาดกราฟราคา OHLC Candlestick / Line / Sparkline
 │   └── tutorial.h          # ระบบคอร์สจำลองการเทรด Interactive Trading Academy
 ├── src/                    # Source Files (.c) - ตรรกะการทำงานจริง
 │   ├── main.c              # จุดเริ่มต้นโปรแกรมและ Main Loop
@@ -87,6 +88,7 @@ CPE101_Project/
 │   ├── bot.c               # ตรรกะ Random Walk ของบอท
 │   ├── storage.c           # ฟังก์ชัน File I/O
 │   ├── ui.c                # ฟังก์ชัน printf จัดรูปแบบ Dashboard
+│   ├── chart.c             # ตรรกะวาดกราฟราคาและ Volume แบบ Pure C ใน Terminal
 │   └── tutorial.c          # ตรรกะบทเรียนสอนเทรดทีละด่าน (5 Missions)
 ├── tests/
 │   └── test_engine.c       # ชุดทดสอบ Unit Test อัตโนมัติ (100% Pass)
@@ -170,7 +172,7 @@ make run
 # หรือรันผ่านไบนารีโดยตรง:
 ./c-exchange
 
-# 3. รันชุดทดสอบ Unit Test อัตโนมัติ (6/6 ผ่าน 100%)
+# 3. รันชุดทดสอบ Unit Test อัตโนมัติ (8/8 ผ่าน 100%)
 make test
 
 # 4. ทดสอบความปลอดภัยของหน่วยความจำ (Zero Memory Leak / AddressSanitizer)
@@ -181,13 +183,15 @@ make clean
 ```
 
 ### 🖥️ บน Windows (Command Prompt / PowerShell):
-- **วิธีที่ 1 (สะดวกที่สุด):** ดับเบิ้ลคลิกไฟล์ `build.bat` แล้วพิมพ์ `c-exchange.exe`
-- **วิธีที่ 2 (คอมไพล์ด้วยคำสั่ง):**
-  ```cmd
-  gcc -Wall -Wextra -std=c99 -Iinclude src\*.c -o c-exchange.exe -lm
-  c-exchange.exe
+- **วิธีที่ 1 (สะดวกที่สุด):**
+  - ใน **PowerShell**: พิมพ์ `.\build.bat` แล้วรัน `.\c-exchange.exe`
+  - ใน **CMD**: ดับเบิ้ลคลิกหรือพิมพ์ `build.bat` แล้วรัน `c-exchange.exe`
+- **วิธีที่ 2 (คอมไพล์ด้วยคำสั่ง GCC โดยตรง — ใช้ได้ทั้ง CMD และ PowerShell):**
+  ```powershell
+  gcc -Wall -Wextra -std=c99 -Iinclude src/order.c src/orderbook.c src/portfolio.c src/storage.c src/engine.c src/bot.c src/ui.c src/chart.c src/tutorial.c src/main.c -o c-exchange.exe -lm
+  .\c-exchange.exe
   ```
-- **รัน Unit Test บน Windows:** ดับเบิ้ลคลิก `test.bat` หรือพิมพ์ `run_tests.exe`
+- **รัน Unit Test บน Windows (8/8 ผ่าน 100%):** พิมพ์ `.\test.bat` (PowerShell) หรือดับเบิ้ลคลิก `test.bat` (CMD)
 - **กรณีมี WSL หรือ Git Bash:** สามารถใช้คำสั่ง `make`, `make run`, `make test` ได้เหมือน Linux 100%
 
 ---

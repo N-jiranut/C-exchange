@@ -1,5 +1,6 @@
 #include "ui.h"
 #include "bot.h"
+#include "chart.h"
 
 void ui_clear_screen(void) {
     printf(ANSI_CLEAR_SCREEN);
@@ -12,6 +13,164 @@ void ui_press_enter_to_continue(void) {
     int c;
     while ((c = getchar()) != '\n' && c != EOF);
     /* if stdin already had newline */
+}
+
+void ui_show_limit_price_assistant(const Engine* engine, OrderSide side) {
+    if (!engine) return;
+
+    const Portfolio* port = &engine->client_portfolio;
+    double best_bid = orderbook_get_best_bid(&engine->book);
+    double best_ask = orderbook_get_best_ask(&engine->book);
+    double last = engine->last_price;
+
+    if (best_bid <= 0.0) best_bid = last;
+    if (best_ask <= 0.0) best_ask = last;
+
+    printf("\n" ANSI_BOLD ANSI_FG_BYELLOW "--- PRICE ASSISTANT (%s LIMIT) ---" ANSI_RESET "\n",
+           (side == SIDE_BUY) ? "BUY" : "SELL");
+    printf("  Market Now : Best Bid " ANSI_FG_BGREEN "$%.2f" ANSI_RESET
+           " | Best Ask " ANSI_FG_BRED "$%.2f" ANSI_RESET
+           " | Last $%.2f\n", best_bid, best_ask, last);
+
+    if (side == SIDE_BUY) {
+        double max_btc = (best_ask > 1e-9) ? (port->cash_balance / best_ask) : 0.0;
+        double dip_price = best_bid * 0.99;    /* -1.0% below Best Bid */
+
+        printf("  Your Cash  : " ANSI_BOLD "$%.2f USD" ANSI_RESET
+               " (Approx. max %.4f BTC at Best Ask)\n", port->cash_balance, max_btc);
+        printf("  Suggested Buy Prices (USD/UNIT):\n");
+        printf("    " ANSI_FG_BGREEN "[PROFIT / DIP BUY] " ANSI_RESET
+               "$%-10.2f  (-1.0%% below Bid: wait cheaper, Maker)\n", dip_price);
+        printf("    " ANSI_FG_BYELLOW "[NORMAL / QUEUE]   " ANSI_RESET
+               "$%-10.2f  (At Best Bid: standard buy queue, Maker)\n", best_bid);
+        printf("    " ANSI_FG_BCYAN   "[INSTANT FILL]     " ANSI_RESET
+               "$%-10.2f  (At Best Ask: buy immediately now, Taker)\n", best_ask);
+        printf("    " ANSI_FG_BRED    "[LOSS / OVERPAY]   " ANSI_RESET
+               ">$%-9.2f  (Above Best Ask: paying more than market)\n", best_ask);
+    } else {
+        double avail_btc = port->asset_balance;
+        double avg_entry = port->avg_buy_price;
+
+        printf("  Your BTC   : " ANSI_BOLD "%.4f BTC" ANSI_RESET
+               " | Avg Entry: " ANSI_FG_BCYAN "$%.2f" ANSI_RESET "\n", avail_btc, avg_entry);
+
+        if (avail_btc <= 1e-8) {
+            printf(ANSI_FG_BRED "  Notice: You currently have 0.0000 BTC available to sell.\n" ANSI_RESET);
+        }
+
+        if (avg_entry > 1e-6) {
+            double profit_p = avg_entry * 1.02;    /* +2.0% Take Profit */
+            double loss_p = avg_entry * 0.98;      /* -2.0% Stop Loss */
+            double qty_ref = (avail_btc > 1e-8) ? avail_btc : 1.0;
+            const char* qty_lbl = (avail_btc > 1e-8) ? "all BTC" : "1 BTC";
+
+            double pnl_profit = (profit_p - avg_entry) * qty_ref;
+            double pnl_normal = (best_ask - avg_entry) * qty_ref;
+            double pnl_instant = (best_bid - avg_entry) * qty_ref;
+            double pnl_loss = (loss_p - avg_entry) * qty_ref;
+
+            const char* norm_col = (pnl_normal >= 0.0) ? ANSI_FG_BGREEN : ANSI_FG_BRED;
+            const char* inst_col = (pnl_instant >= 0.0) ? ANSI_FG_BGREEN : ANSI_FG_BRED;
+
+            printf("  Suggested Sell Prices (USD/UNIT | Est. P&L for %s):\n", qty_lbl);
+            printf("    " ANSI_FG_BGREEN  "[PROFIT  (+2.0%%)] " ANSI_RESET
+                   "$%-10.2f  -> Est. " ANSI_FG_BGREEN "$%+.2f" ANSI_RESET " (Take Profit target)\n",
+                   profit_p, pnl_profit);
+            printf("    " ANSI_FG_BYELLOW "[NORMAL (Market)] " ANSI_RESET
+                   "$%-10.2f  -> Est. %s$%+.2f" ANSI_RESET " (At Best Ask, Maker)\n",
+                   best_ask, norm_col, pnl_normal);
+            printf("    " ANSI_FG_BCYAN   "[INSTANT (Now)]   " ANSI_RESET
+                   "$%-10.2f  -> Est. %s$%+.2f" ANSI_RESET " (At Best Bid, Taker)\n",
+                   best_bid, inst_col, pnl_instant);
+            printf("    " ANSI_FG_BWHITE  "[BREAK-EVEN (0%%)] " ANSI_RESET
+                   "$%-10.2f  -> Est. $0.00  (Same as Avg Entry)\n", avg_entry);
+            printf("    " ANSI_FG_BRED    "[LOSS    (-2.0%%)] " ANSI_RESET
+                   "$%-10.2f  -> Est. " ANSI_FG_BRED "$%+.2f" ANSI_RESET " (Stop-Loss / Cut loss)\n",
+                   loss_p, pnl_loss);
+        } else {
+            printf("  Suggested Sell Prices (USD/UNIT, based on current market):\n");
+            printf("    " ANSI_FG_BGREEN  "[HIGHER (+2.0%%)]  " ANSI_RESET
+                   "$%-10.2f  (Wait for higher market price, Maker)\n", best_ask * 1.02);
+            printf("    " ANSI_FG_BYELLOW "[NORMAL (Market)] " ANSI_RESET
+                   "$%-10.2f  (At Best Ask, Maker)\n", best_ask);
+            printf("    " ANSI_FG_BRED    "[LOWER  (-2.0%%)]  " ANSI_RESET
+                   "$%-10.2f  (Below market / quick sell)\n", best_bid * 0.98);
+        }
+    }
+    printf("\n");
+}
+
+void ui_show_limit_qty_hint(const Engine* engine, OrderSide side, double chosen_price) {
+    if (!engine || chosen_price <= 1e-9) return;
+
+    const Portfolio* port = &engine->client_portfolio;
+    double best_bid = orderbook_get_best_bid(&engine->book);
+    double best_ask = orderbook_get_best_ask(&engine->book);
+
+    if (side == SIDE_BUY) {
+        double max_qty = port->cash_balance / chosen_price;
+        const char* status = (best_ask > 0.0 && chosen_price >= best_ask)
+                             ? ANSI_FG_BCYAN "INSTANT FILL (crosses Best Ask)" ANSI_RESET
+                             : ANSI_FG_BGREEN "MAKER (waits in Order Book)" ANSI_RESET;
+        printf("  -> At $%.2f: Max affordable = " ANSI_BOLD "%.4f BTC" ANSI_RESET
+               " | Order type: %s\n", chosen_price, max_qty, status);
+    } else {
+        double avg = port->avg_buy_price;
+        const char* status = (best_bid > 0.0 && chosen_price <= best_bid)
+                             ? ANSI_FG_BCYAN "INSTANT FILL (crosses Best Bid)" ANSI_RESET
+                             : ANSI_FG_BYELLOW "MAKER (waits in Order Book)" ANSI_RESET;
+        if (avg > 1e-6) {
+            double diff = chosen_price - avg;
+            double pct = (diff / avg) * 100.0;
+            const char* col = (diff > 1e-4) ? ANSI_FG_BGREEN : (diff < -1e-4 ? ANSI_FG_BRED : ANSI_FG_BYELLOW);
+            const char* tag = (diff > 1e-4) ? "PROFIT" : (diff < -1e-4 ? "LOSS" : "BREAK-EVEN");
+            printf("  -> At $%.2f vs Avg Entry $%.2f: %s%s (%+.2f%% / $%+.2f per BTC)" ANSI_RESET
+                   " | Available: %.4f BTC | %s\n",
+                   chosen_price, avg, col, tag, pct, diff, port->asset_balance, status);
+        } else {
+            printf("  -> At $%.2f: Available = " ANSI_BOLD "%.4f BTC" ANSI_RESET
+                   " | Order type: %s\n", chosen_price, port->asset_balance, status);
+        }
+    }
+}
+
+void ui_show_market_order_assistant(const Engine* engine, OrderSide side) {
+    if (!engine) return;
+
+    const Portfolio* port = &engine->client_portfolio;
+    double best_bid = orderbook_get_best_bid(&engine->book);
+    double best_ask = orderbook_get_best_ask(&engine->book);
+
+    printf("\n" ANSI_BOLD ANSI_FG_BYELLOW "--- MARKET ORDER ASSISTANT (%s NOW) ---" ANSI_RESET "\n",
+           (side == SIDE_BUY) ? "BUY" : "SELL");
+
+    if (side == SIDE_BUY) {
+        double est_price = (best_ask > 0.0) ? best_ask : engine->last_price;
+        double max_qty = (est_price > 1e-9) ? (port->cash_balance / est_price) : 0.0;
+        printf("  Est. Fill Price : " ANSI_FG_BRED "$%.2f" ANSI_RESET " (Best Ask - executes immediately)\n", est_price);
+        printf("  Available Cash  : " ANSI_BOLD "$%.2f USD" ANSI_RESET " (Approx. max %.4f BTC)\n",
+               port->cash_balance, max_qty);
+        printf(ANSI_DIM "  Tip: Large orders may consume deeper ask levels (Slippage).\n" ANSI_RESET);
+    } else {
+        double est_price = (best_bid > 0.0) ? best_bid : engine->last_price;
+        printf("  Est. Fill Price : " ANSI_FG_BGREEN "$%.2f" ANSI_RESET " (Best Bid - executes immediately)\n", est_price);
+        printf("  Available BTC   : " ANSI_BOLD "%.4f BTC" ANSI_RESET
+               " | Avg Entry: " ANSI_FG_BCYAN "$%.2f" ANSI_RESET "\n",
+               port->asset_balance, port->avg_buy_price);
+
+        if (port->avg_buy_price > 1e-6 && port->asset_balance > 1e-8) {
+            double diff = est_price - port->avg_buy_price;
+            double pct = (diff / port->avg_buy_price) * 100.0;
+            double total_est = diff * port->asset_balance;
+            const char* col = (diff > 1e-4) ? ANSI_FG_BGREEN : (diff < -1e-4 ? ANSI_FG_BRED : ANSI_FG_BYELLOW);
+            const char* tag = (diff > 1e-4) ? "PROFIT" : (diff < -1e-4 ? "LOSS" : "BREAK-EVEN");
+            printf("  Est. Outcome    : %s%s (%+.2f%% | Est. $%+.2f if selling all %.4f BTC)" ANSI_RESET "\n",
+                   col, tag, pct, total_est, port->asset_balance);
+        } else if (port->asset_balance <= 1e-8) {
+            printf(ANSI_FG_BRED "  Notice: You currently have 0.0000 BTC available to sell.\n" ANSI_RESET);
+        }
+    }
+    printf("\n");
 }
 
 int ui_get_int(const char* prompt, int min_val, int max_val) {
@@ -108,7 +267,10 @@ void ui_render_dashboard(const Engine* engine, MarketScenario scenario) {
            ASSET_SYMBOL, engine->last_price, engine->session_high, engine->session_low,
            engine->total_session_volume, spread);
 
-    printf(ANSI_DIM " SCENARIO: " ANSI_RESET ANSI_BOLD "%s\n" ANSI_RESET, bot_scenario_to_string(scenario));
+    printf(ANSI_DIM " SCENARIO: " ANSI_RESET ANSI_BOLD "%s%s\n" ANSI_RESET,
+           bot_scenario_color(scenario), bot_scenario_to_string(scenario));
+    printf(ANSI_DIM " INSIGHT : " ANSI_RESET "%s\n", bot_scenario_hint(scenario));
+    chart_render_mini_trend(engine);
     printf("-----------------------------------------------------------------------------------------------------\n");
 
     /* Two-column layout: Order Book (Left) vs Recent Trades (Right) */
@@ -231,7 +393,10 @@ void ui_render_dashboard(const Engine* engine, MarketScenario scenario) {
     /* Control Menu */
     printf(ANSI_BOLD " [1] Limit Order    [2] Market Order   [3] Cancel Order   [4] Step Tick (1x)\n"
            " [5] Auto-Tick Run  [6] Set Scenario   [7] Learning Guide [8] Save/Load Data\n"
-           " [9] " ANSI_FG_BYELLOW "Trading Academy (Beginner Tutorial)" ANSI_RESET ANSI_BOLD "                   [0] Exit\n" ANSI_RESET);
+           " [9] " ANSI_FG_BYELLOW "Trading Academy" ANSI_RESET ANSI_BOLD
+           "  [10] " ANSI_FG_BCYAN "Price Chart" ANSI_RESET ANSI_BOLD
+           "   [11] " ANSI_FG_BGREEN "My History" ANSI_RESET ANSI_BOLD
+           "    [0] Exit\n" ANSI_RESET);
     printf("=====================================================================================================\n");
 }
 
@@ -271,5 +436,114 @@ void ui_show_guide(void) {
            "   - Empty price levels are unlinked and freed dynamically to prevent memory bloat.\n"
            "   - Verified via Valgrind with zero byte memory leaks.\n\n");
 
+    printf(ANSI_BOLD ANSI_FG_BYELLOW "6. REALISTIC MARKET CYCLES (HOW GROWTH MARKETS MOVE IN WAVES)\n" ANSI_RESET);
+    printf("   - Real growth assets (like BTC or stock indices) appreciate over time in waves, not a straight line:\n"
+           "     * " ANSI_FG_BGREEN "UPTREND" ANSI_RESET "   : Buyers lead the rally, lifting prices to higher highs.\n"
+           "     * " ANSI_FG_BYELLOW "PULLBACK" ANSI_RESET "  : Short-term profit-taking dip after a rally (healthy pause / dip-buy zone).\n"
+           "     * " ANSI_FG_BYELLOW "SIDEWAYS" ANSI_RESET "  : Price consolidates and builds support before the next wave.\n"
+           "     * " ANSI_FG_BRED "DOWNTREND" ANSI_RESET " : Temporary correction where sellers test lower bids.\n"
+           "     * " ANSI_FG_BGREEN "BOUNCE" ANSI_RESET "    : Dip buyers step in strongly when price drops below its moving average.\n\n");
+
     ui_press_enter_to_continue();
+}
+
+void ui_show_client_history(const Engine* engine, int filter_mode) {
+    if (!engine) return;
+
+    ui_clear_screen();
+
+    int total_count = 0;
+    const ClientHistoryEntry* entries = engine_get_client_history(engine, &total_count);
+
+    /* Compute per-category counts */
+    int cnt_buy = 0, cnt_sell = 0, cnt_limit = 0, cnt_cancel = 0;
+    for (int i = 0; i < total_count; i++) {
+        switch (entries[i].event_type) {
+            case EVENT_BUY_FILLED:      cnt_buy++; break;
+            case EVENT_SELL_FILLED:     cnt_sell++; break;
+            case EVENT_LIMIT_PLACED:    cnt_limit++; break;
+            case EVENT_ORDER_CANCELLED: cnt_cancel++; break;
+        }
+    }
+
+    const char* filter_name = "ALL EVENTS";
+    if (filter_mode == 2) filter_name = "BUYS & SELLS FILLED";
+    else if (filter_mode == 3) filter_name = "LIMIT ORDERS PLACED";
+    else if (filter_mode == 4) filter_name = "CANCELLED ORDERS";
+
+    printf(ANSI_BG_DARKGRAY ANSI_FG_BWHITE ANSI_BOLD
+           " ===================================================================================================== \n"
+           "   C-EXCHANGE PERSONAL ORDER & TRADE HISTORY // FILTER: %-43s  \n"
+           " ===================================================================================================== "
+           ANSI_RESET "\n", filter_name);
+
+    printf(ANSI_BOLD " SUMMARY: " ANSI_RESET
+           ANSI_FG_BGREEN "Buys Filled: %d" ANSI_RESET " | "
+           ANSI_FG_BCYAN "Sells Filled: %d" ANSI_RESET " | "
+           ANSI_FG_BYELLOW "Limits Placed: %d" ANSI_RESET " | "
+           ANSI_FG_BRED "Cancelled: %d" ANSI_RESET " | "
+           ANSI_DIM "Log: %s" ANSI_RESET "\n",
+           cnt_buy, cnt_sell, cnt_limit, cnt_cancel, PATH_USER_HISTORY);
+    printf("-----------------------------------------------------------------------------------------------------\n");
+    printf(ANSI_BOLD "  #ID    Time      Order   Action        Type    Price (USD/U)  Qty (BTC)   Total ($)    Realized P&L\n" ANSI_RESET);
+    printf("-----------------------------------------------------------------------------------------------------\n");
+
+    int shown = 0;
+    const int MAX_ROWS = 20;
+
+    /* Display newest records first */
+    for (int i = total_count - 1; i >= 0 && shown < MAX_ROWS; i--) {
+        const ClientHistoryEntry* e = &entries[i];
+
+        if (filter_mode == 2 && e->event_type != EVENT_BUY_FILLED && e->event_type != EVENT_SELL_FILLED) continue;
+        if (filter_mode == 3 && e->event_type != EVENT_LIMIT_PLACED) continue;
+        if (filter_mode == 4 && e->event_type != EVENT_ORDER_CANCELLED) continue;
+
+        char t_str[16];
+        struct tm* tm_info = localtime(&e->timestamp);
+        if (tm_info) strftime(t_str, sizeof(t_str), "%H:%M:%S", tm_info);
+        else snprintf(t_str, sizeof(t_str), "--:--:--");
+
+        const char* action_col = ANSI_FG_WHITE;
+        const char* action_txt = "UNKNOWN     ";
+        if (e->event_type == EVENT_BUY_FILLED) {
+            action_col = ANSI_FG_BGREEN;
+            action_txt = "BUY  FILLED ";
+        } else if (e->event_type == EVENT_SELL_FILLED) {
+            action_col = ANSI_FG_BCYAN;
+            action_txt = "SELL FILLED ";
+        } else if (e->event_type == EVENT_LIMIT_PLACED) {
+            action_col = ANSI_FG_BYELLOW;
+            action_txt = (e->side == SIDE_BUY) ? "LIMIT BUY   " : "LIMIT SELL  ";
+        } else if (e->event_type == EVENT_ORDER_CANCELLED) {
+            action_col = ANSI_FG_BRED;
+            action_txt = (e->side == SIDE_BUY) ? "CANCEL BUY  " : "CANCEL SELL ";
+        }
+
+        const char* type_txt = (e->order_type == ORDER_LIMIT) ? "LIMIT " : "MARKET";
+
+        printf("  #%04d  %s  #%04d   %s%s" ANSI_RESET "  %s  %12.2f   %9.4f   %10.2f   ",
+               e->record_id, t_str, e->order_id,
+               action_col, action_txt, type_txt,
+               e->price, e->quantity, e->total_usd);
+
+        if (e->event_type == EVENT_SELL_FILLED) {
+            const char* pnl_col = (e->realized_pnl >= 0.0) ? ANSI_FG_BGREEN : ANSI_FG_BRED;
+            printf("%s$%+.2f" ANSI_RESET "\n", pnl_col, e->realized_pnl);
+        } else {
+            printf(ANSI_DIM "--" ANSI_RESET "\n");
+        }
+        shown++;
+    }
+
+    if (shown == 0) {
+        printf(ANSI_DIM "  (No personal history entries match this filter yet. Place an order to start tracking!)\n" ANSI_RESET);
+    } else if (total_count > MAX_ROWS && filter_mode == 1) {
+        printf(ANSI_DIM "  ... showing latest %d of %d records (full log saved in %s)\n" ANSI_RESET,
+               MAX_ROWS, total_count, PATH_USER_HISTORY);
+    }
+
+    printf("-----------------------------------------------------------------------------------------------------\n");
+    printf(ANSI_BOLD " [1] All Events   [2] Buys/Sells Filled   [3] Limits Placed   [4] Cancelled   [5] Clear   [0] Back\n" ANSI_RESET);
+    printf("=====================================================================================================\n");
 }
